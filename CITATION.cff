@@ -31,7 +31,7 @@ authors:
   - family-names: Bertol
     given-names: "Douglas W."
     affiliation: "Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
-# doi: 10.5281/zenodo.XXXXXXX   # preencher após o primeiro release no Zenodo
+doi: 10.5281/zenodo.24794344
 keywords:
   - LoRaWAN
   - flood early warning
