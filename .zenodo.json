@@ -1,0 +1,48 @@
+{
+  "title": "Rede de alerta de cheias LoRaWAN de Joinville: simulador de eventos discretos e análises",
+  "upload_type": "software",
+  "description": "Simulador de eventos discretos e scripts de análise de uma rede LoRaWAN municipal com decisão de alerta na borda, sobre a geometria oficial de Joinville (SIMGeo, PMGRD 2026). Material de reprodução do artigo \"Edge-Decided Flood Alerts in a Municipal LoRaWAN: Official Data, Real Geometry and Discrete-Event Simulation for Joinville, Brazil\".",
+  "creators": [
+    {
+      "name": "Becker, Lidomar",
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC; Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+    },
+    {
+      "name": "Aviz, Felipe O.",
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    },
+    {
+      "name": "Domingues, Brenno H. R.",
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    },
+    {
+      "name": "Machado, Marco S. M.",
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    },
+    {
+      "name": "de Souza, Diego",
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    },
+    {
+      "name": "Negri, Doglas",
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    },
+    {
+      "name": "Trabasso, Luiz Gonzaga",
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    },
+    {
+      "name": "Bertol, Douglas W.",
+      "affiliation": "Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "LoRaWAN",
+    "flood early warning",
+    "edge computing",
+    "discrete-event simulation",
+    "Joinville"
+  ],
+  "language": "por"
+}
