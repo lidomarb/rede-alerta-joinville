@@ -1,0 +1,224 @@
+{
+ "hata|Prefeitura@20": {
+  "central": "Prefeitura@20",
+  "borda": [
+   "Itaum",
+   "Rod. do Arroz",
+   "CEMADEN Costa e Silva",
+   "Joinville Iate Clube",
+   "Arataca",
+   "Cubatão"
+  ],
+  "cobertas": 13,
+  "so_central": 2,
+  "fora": [
+   "Jardim Paraíso",
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Cubatão-4",
+   "Cubatão-5",
+   "Piraí-1",
+   "Vertente Leste-2",
+   "Vertente Leste-3",
+   "Vertente Sul-1",
+   "Vertente Sul-2",
+   "CEASA"
+  ],
+  "sf_medio": 8.08
+ },
+ "hata|Torre CELESC@30": {
+  "central": "Torre CELESC@30",
+  "borda": [
+   "Rod. do Arroz",
+   "Itaum",
+   "Cubatão",
+   "CEMADEN Est. Geral Salto",
+   "CEMADEN Costa e Silva",
+   "Arataca"
+  ],
+  "cobertas": 21,
+  "so_central": 17,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Cubatão-4"
+  ],
+  "sf_medio": 7.95
+ },
+ "itm_mdt|Prefeitura@20": {
+  "central": "Prefeitura@20",
+  "borda": [
+   "Itaum",
+   "Joinville Iate Clube",
+   "Arataca",
+   "Cubatão",
+   "CEMADEN Est. Geral Salto",
+   "Rod. do Arroz"
+  ],
+  "cobertas": 22,
+  "so_central": 6,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3"
+  ],
+  "sf_medio": 7.23
+ },
+ "itm_mdt|Prefeitura@20|mirante": {
+  "central": "Prefeitura@20",
+  "borda": [
+   "Torre CELESC",
+   "Itaum",
+   "CEMADEN Est. Geral Salto",
+   "Cubatão",
+   "CEMADEN Costa e Silva",
+   "Rod. do Arroz"
+  ],
+  "cobertas": 23,
+  "so_central": 6,
+  "fora": [
+   "Cubatão-2",
+   "Cubatão-3"
+  ],
+  "sf_medio": 7.35
+ },
+ "itm_mdt|Torre CELESC@30": {
+  "central": "Torre CELESC@30",
+  "borda": [
+   "Itaum",
+   "CEMADEN Est. Geral Salto",
+   "Cubatão",
+   "CEMADEN Costa e Silva",
+   "Rod. do Arroz",
+   "Arataca"
+  ],
+  "cobertas": 23,
+  "so_central": 19,
+  "fora": [
+   "Cubatão-2",
+   "Cubatão-3"
+  ],
+  "sf_medio": 7.26
+ },
+ "itm_mdt_p2108|Prefeitura@20": {
+  "central": "Prefeitura@20",
+  "borda": [
+   "Itaum",
+   "Joinville Iate Clube",
+   "Arataca",
+   "Cubatão",
+   "Rod. do Arroz",
+   "CEMADEN Aventureiro"
+  ],
+  "cobertas": 21,
+  "so_central": 5,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Piraí-1"
+  ],
+  "sf_medio": 7.29
+ },
+ "itm_mdt_p2108|Prefeitura@20|mirante": {
+  "central": "Prefeitura@20",
+  "borda": [
+   "Torre CELESC",
+   "Itaum",
+   "Arataca",
+   "CEMADEN Aventureiro",
+   "Cubatão",
+   "Rod. do Arroz"
+  ],
+  "cobertas": 21,
+  "so_central": 5,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Piraí-1"
+  ],
+  "sf_medio": 7.14
+ },
+ "itm_mdt_p2108|Torre CELESC@30": {
+  "central": "Torre CELESC@30",
+  "borda": [
+   "Itaum",
+   "Arataca",
+   "CEMADEN Aventureiro",
+   "Cubatão",
+   "Rod. do Arroz",
+   "CEMADEN Est. Geral Salto"
+  ],
+  "cobertas": 22,
+  "so_central": 16,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3"
+  ],
+  "sf_medio": 7.14
+ },
+ "itm_mds|Prefeitura@20": {
+  "central": "Prefeitura@20",
+  "borda": [
+   "Joinville Iate Clube",
+   "Itaum",
+   "Cubatão",
+   "Arataca",
+   "Rod. do Arroz",
+   "CEASA"
+  ],
+  "cobertas": 21,
+  "so_central": 5,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Piraí-1"
+  ],
+  "sf_medio": 7.33
+ },
+ "itm_mds|Prefeitura@20|mirante": {
+  "central": "Prefeitura@20",
+  "borda": [
+   "Joinville Iate Clube",
+   "Itaum",
+   "Cubatão",
+   "Arataca",
+   "Rod. do Arroz",
+   "Torre CELESC"
+  ],
+  "cobertas": 21,
+  "so_central": 5,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Piraí-1"
+  ],
+  "sf_medio": 7.43
+ },
+ "itm_mds|Torre CELESC@30": {
+  "central": "Torre CELESC@30",
+  "borda": [
+   "Joinville Iate Clube",
+   "Cubatão",
+   "Rod. do Arroz",
+   "Arataca",
+   "Itaum",
+   "Jardim Paraíso"
+  ],
+  "cobertas": 21,
+  "so_central": 15,
+  "fora": [
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Piraí-1"
+  ],
+  "sf_medio": 7.19
+ }
+}

@@ -1,0 +1,1557 @@
+<title>Simulador da Rede de Alerta de Joinville (3D, cheia, coordenadas)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: sala de situação — barra de comando no topo, mapa da rede à esquerda, painéis operacionais à direita,
+   gráficos de nível e espectro abaixo, verificação contra o artigo ao fim. */
+:root{
+  --bg:#eef2f4; --panel:#ffffff; --panel-2:#f6f8f9; --ink:#122029; --muted:#55666f; --line:#d3dce1;
+  --accent:#1f6fc5; --accent-ink:#ffffff;
+  --map-land:#e7ebe3; --map-relief:#d8ddd2; --map-water:#bcd6ee; --map-river:#3c86cf; --map-ring:#9aa9b2;
+  --a0:#2f8a52; --a1:#c99a00; --a2:#e0681c; --a3:#c62828; --bad:#c62828; --ok:#2f8a52; --warn:#c99a00;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#a0479a;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1418; --panel:#151d22; --panel-2:#1a242a; --ink:#e3eaee; --muted:#93a3ac; --line:#28353d;
+  --accent:#4a93e6; --accent-ink:#0e1418;
+  --map-land:#1a2329; --map-relief:#222d34; --map-water:#173149; --map-river:#4a8fd3; --map-ring:#55656e;
+  --a0:#45b06d; --a1:#e3b521; --a2:#f07f36; --a3:#ef5350; --bad:#ef5350; --ok:#45b06d; --warn:#e3b521;
+  --s1:#3987e5; --s2:#f07a45; --s3:#22c28a; --s4:#e9a814; --s5:#c06cbb;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1418; --panel:#151d22; --panel-2:#1a242a; --ink:#e3eaee; --muted:#93a3ac; --line:#28353d;
+  --accent:#4a93e6; --accent-ink:#0e1418;
+  --map-land:#1a2329; --map-relief:#222d34; --map-water:#173149; --map-river:#4a8fd3; --map-ring:#55656e;
+  --a0:#45b06d; --a1:#e3b521; --a2:#f07f36; --a3:#ef5350; --bad:#ef5350; --ok:#45b06d; --warn:#e3b521;
+  --s1:#3987e5; --s2:#f07a45; --s3:#22c28a; --s4:#e9a814; --s5:#c06cbb;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:14px;line-height:1.45;padding-inline:16px;padding-block:0 32px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+.mono,td.num,.kpi .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* barra de comando */
+.cmd{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line);margin-inline:-16px;padding-inline:16px}
+.brand{display:flex;flex-direction:column;min-width:0}
+.brand h1{font-size:20px;font-weight:700;letter-spacing:.01em}
+.brand span{font-size:12px;color:var(--muted)}
+.clock{font-family:var(--f-mono);font-size:26px;font-weight:500;letter-spacing:.02em}
+.clock small{display:block;font-family:var(--f-body);font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.small{padding:3px 8px;font-size:12px}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+select,input[type=number]{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:5px 8px}
+label.lbl{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:2px}
+.u{text-transform:none;letter-spacing:0}
+
+/* grade principal */
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-width:0}
+.panel h2{font-size:15px;font-weight:600;letter-spacing:.02em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.panel h2 small{font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--muted)}
+.mapwrap{position:relative;width:100%;aspect-ratio:1/1;max-width:100%}
+canvas{display:block;width:100%;height:100%}
+/* vista 3D: ocupa a mesma moldura quadrada do mapa 2D */
+.mapwrap [hidden]{display:none}
+#map3d{position:absolute;inset:0;border-radius:var(--r);overflow:hidden;cursor:grab}
+#map3d:active{cursor:grabbing}
+.vista{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
+.vista .seg{display:inline-flex}
+.vista .seg .btn{border-radius:0}
+.vista .seg .btn:first-child{border-radius:var(--r) 0 0 var(--r)}
+.vista .seg .btn:last-child{border-radius:0 var(--r) var(--r) 0;margin-left:-1px}
+.vista .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.vista .note{margin:0}
+.vista [hidden]{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;min-width:0}
+.kpi .k{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.kpi .v{font-size:20px;font-weight:500}
+.kpi .d{font-size:11px;color:var(--muted)}
+.kpi.bad .v{color:var(--bad)} .kpi.ok .v{color:var(--ok)}
+
+/* abas */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-top:12px}
+.tab{border:none;background:none;padding:8px 10px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-weight:500}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabpanel{padding-top:10px;min-width:0}
+.scroll{overflow:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.04em;text-transform:uppercase;position:sticky;top:0;background:var(--panel)}
+td.num{text-align:right}
+tr.sel td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+tbody tr{cursor:pointer}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff;font-family:var(--f-body)}
+.pill.a0{background:var(--a0)} .pill.a1{background:var(--a1);color:#1b1500} .pill.a2{background:var(--a2)} .pill.a3{background:var(--a3)}
+.pill.off{background:var(--muted)}
+.tag{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--muted)}
+.tag.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.tag.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px}
+.form .row{min-width:0}
+.form input[type=number],.form select{width:100%}
+.form .eq{font-size:11px;color:var(--muted)}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+.note{font-size:12px;color:var(--muted);max-width:75ch}
+.wide{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:980px){.wide{grid-template-columns:minmax(0,1fr)}}
+.chartbox{position:relative;width:100%;height:240px}
+.munigrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.munigrid{grid-template-columns:minmax(0,1fr)}}
+.cnt{display:inline-flex;gap:3px}.cnt span{min-width:20px;text-align:center;border-radius:4px;font-size:11px;font-weight:600;padding:0 4px;color:#fff}
+.cnt .c0{background:var(--a0)}.cnt .c1{background:var(--a1);color:#1b1500}.cnt .c2{background:var(--a2)}.cnt .c3{background:var(--a3)}.cnt .cn{background:var(--muted)}
+#tbMuni tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+.log{font-family:var(--f-mono);font-size:11.5px;line-height:1.5}
+.log div{padding:3px 0;border-bottom:1px dashed var(--line);white-space:normal;word-break:break-all}
+.log .h{color:var(--muted)}
+.detail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;font-size:12.5px;margin-top:8px}
+.detail b{display:block;font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.verif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+@media (max-width:1100px){.verif{grid-template-columns:minmax(0,1fr)}}
+.verif .panel p{margin:.3em 0}
+.res{font-size:12.5px;margin-top:8px}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="cmd">
+  <div class="brand">
+    <h1>Rede de Alerta de Joinville</h1>
+    <span>Simulador de eventos discretos · LoRaWAN com decisão na borda · geometria real · dispositivos por coordenadas</span>
+  </div>
+  <div class="clock" aria-live="off"><small>Tempo simulado</small><span id="clk">00:00:00</span></div>
+  <div class="ctrls">
+    <div><label class="lbl" for="preset">Cenário</label>
+      <select id="preset">
+        <option value="ref">Fase 1: central na Prefeitura (planejado)</option>
+        <option value="itmPref">Fase 1, propagação com relevo (ITM)</option>
+        <option value="prefInterna">Fase 1, antenas de borda internas</option>
+        <option value="prefInterna8">Fase 1, antenas de 8 dBi (borda interna)</option>
+        <option value="falhas">Fase 1, queda de Wi-Fi e energia em 2 gateways</option>
+        <option value="extremo">Fase 1, chuva extrema e rios rápidos</option>
+        <option value="real0118">Fase 1, chuva observada: Itapoá, 18/01/2023</option>
+        <option value="real0615">Fase 1, chuva observada: Itapoá, 15/06/2023</option>
+        <option value="mareOficial">Fase 1, maré meteorológica de 0,8 m</option>
+        <option value="chuvaTotal">Fase 1, chuva em todo o município (TR 25)</option>
+        <option value="setorCA">Fase 1, chuva só no Cachoeira (TR 50)</option>
+        <option value="setorCUPI">Fase 1, chuva no Cubatão e Piraí (TR 25)</option>
+        <option value="celula">Fase 1, célula convectiva lenta (TR 50)</option>
+        <option value="p2p">Fase 1, canal único (LoRa P2P de origem)</option>
+        <option value="fixa60">Fase 1, política fixa de 60 min</option>
+        <option value="acordado">Fase 1, MCU acordado nas janelas RX</option>
+        <option value="boavista">Futuro: central no Mirante do Boa Vista</option>
+        <option value="itmBV">Futuro: central no Mirante, com relevo (ITM)</option>
+        <option value="bvInterna">Futuro: central no Mirante, bordas internas</option>
+        <option value="bordaMirante">Futuro: gateway de borda no Mirante (ITM)</option>
+      </select></div>
+    <div><label class="lbl" for="speed">Velocidade</label>
+      <select id="speed">
+        <option value="60">60×</option><option value="300">300×</option><option value="900" selected>900×</option>
+        <option value="1800">1800×</option><option value="3600">3600×</option>
+      </select></div>
+    <button class="btn primary" id="play" type="button">Iniciar</button>
+    <button class="btn" id="stepbtn" type="button">+10 min</button>
+    <button class="btn" id="reset" type="button">Reiniciar</button>
+  </div>
+</div>
+
+<div class="grid">
+  <section class="panel" aria-labelledby="hmap">
+    <h2 id="hmap">Mapa da rede <small id="mapnote">Joinville · bacias e rios: SIMGeo/PMJ · estações: PMGRD 2026</small></h2>
+    <div class="vista" role="group" aria-label="Vista do mapa">
+      <span class="seg"><button class="btn small" id="v2d" type="button" aria-pressed="false">2D</button><button class="btn small" id="v3d" type="button" aria-pressed="true">3D</button></span>
+      <button class="btn small" id="v3png" type="button">Salvar PNG</button>
+      <label class="chk" id="v3cheiaBox"><input type="checkbox" id="v3cheia" checked>Mancha de cheia</label>
+      <span class="note" id="v3nota">Arraste para girar, botão direito para deslocar, roda para aproximar; clique numa estação para selecioná-la. Escala vertical exagerada; relevo só do Morro do Boa Vista, esquemático.
+        Mancha de cheia esquemática: a água sai do trecho de rio mais próximo e avança até a estação conforme o nível simulado; na cota de Alerta Máximo cobre a estação. A coluna azul na haste é o nível, e os anéis são as cotas dos contatos (Atenção, Alerta, Alerta Máximo). Não é modelo hidráulico de inundação.</span>
+    </div>
+    <div class="mapwrap"><canvas id="map" aria-label="Mapa com gateways, rios e estações"></canvas><div id="map3d" hidden aria-label="Vista 3D da rede: gateways, rios e estações"></div></div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--a0)"></span>Observação</span>
+      <span><span class="dot" style="background:var(--a1)"></span>Atenção</span>
+      <span><span class="dot" style="background:var(--a2)"></span>Alerta</span>
+      <span><span class="dot" style="background:var(--a3)"></span>Alerta Máximo</span>
+      <span>Centro = estado no nó · anel = estado na central</span>
+      <span>▲ RAK7266 (borda) · ■ RAK7289CV2 (central, com antena) · círculo = raio de 95 % (Hata) ou linha = enlace da estação selecionada (ITM; contínua se P ≥ 0,95) · mancha azul = chuva atual</span>
+    </div>
+    <div id="sel"><div id="selDyn" class="detail"></div><div id="selForm" class="detail"></div></div>
+  </section>
+
+  <section class="panel" aria-labelledby="hkpi">
+    <h2 id="hkpi">Situação <small id="kpinote"></small></h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-t="est" type="button">Estações</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="gw" type="button">Gateways</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="cent" type="button">Central e alertas</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="par" type="button">Parâmetros</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="coord" type="button">Coordenadas</button>
+    </div>
+    <div class="tabpanel" id="t-est"><div class="scroll"><table id="tbEst"></table></div></div>
+    <div class="tabpanel" id="t-gw" hidden><div class="scroll"><table id="tbGw"></table></div>
+      <p class="note">O RAK7266 é interno (IP30) e usa a Wi-Fi do prédio, com LTE Cat 1 de reserva; o RAK7289CV2 usa Ethernet/PoE com LTE Cat 4. Um gateway sem energia não recebe; um gateway sem acesso recebe mas não encaminha.</p></div>
+    <div class="tabpanel" id="t-cent" hidden>
+      <p class="note">Cada mudança de nível recebida pela central é gravada com sua assinatura e encadeada por h<sub>k</sub> = SHA-256(h<sub>k−1</sub> ‖ m<sub>k</sub>). Quando uma estação chega a Alerta Máximo, o trecho a jusante recebe pré-alerta de rede.</p>
+      <div class="scroll log" id="log"></div></div>
+    <div class="tabpanel" id="t-par" hidden><div class="form" id="form"></div>
+      <p class="note">Alterar um parâmetro reinicia a simulação com a mesma semente. Valores padrão = Tabela V do artigo.</p></div>
+    <div class="tabpanel" id="t-coord" hidden>
+      <p class="note">Posicione por coordenadas geográficas a antena central, gateways de borda e estações de nível — em graus decimais (SIRGAS 2000) ou UTM zona 22S. As 25 estações do PMGRD permanecem como estão. Origem do referencial local (telhado da Prefeitura): <span id="gcOrigem"></span>.</p>
+      <div class="form">
+        <div class="row"><label class="lbl" for="gcTipo">Tipo</label><select id="gcTipo">
+          <option value="sensor">Estação de nível (nova)</option>
+          <option value="mover">Mover estação existente</option>
+          <option value="borda">Gateway de borda (novo)</option>
+          <option value="central">Antena central (mover)</option></select></div>
+        <div class="row" id="gcAlvoRow" hidden><label class="lbl" for="gcAlvo">Estação</label><select id="gcAlvo"></select></div>
+        <div class="row"><label class="lbl" for="gcNome">Nome</label><input type="text" id="gcNome" placeholder="opcional"></div>
+        <div class="row"><label class="lbl" for="gcModo">Sistema</label><select id="gcModo">
+          <option value="geo">Latitude / Longitude (graus decimais)</option>
+          <option value="utm">UTM 22S: Este / Norte (m)</option></select></div>
+        <div class="row"><label class="lbl" for="gcC1" id="gcL1">Latitude</label><input type="text" id="gcC1" placeholder="-26,30" inputmode="decimal"></div>
+        <div class="row"><label class="lbl" for="gcC2" id="gcL2">Longitude</label><input type="text" id="gcC2" placeholder="-48,85" inputmode="decimal"></div>
+        <div class="row" id="gcHbRow" hidden><label class="lbl" for="gcHb">Altura da antena (m)</label><input type="number" id="gcHb" value="8" step="1" min="1"></div>
+        <div class="row"><span class="lbl"></span><span class="note" id="gcConv"></span></div>
+        <div class="row"><span class="lbl"></span><span>
+          <button class="btn small primary" id="gcAdd" type="button">Adicionar e reiniciar</button>
+          <button class="btn small" id="gcLimpar" type="button">Limpar tudo</button>
+          <button class="btn small" id="gcExp" type="button">Exportar JSON</button>
+          <label class="btn small" style="display:inline-block;cursor:pointer">Importar JSON<input type="file" id="gcImp" accept=".json,application/json" hidden></label></span></div>
+      </div>
+      <div class="scroll"><table id="gcTb"></table></div>
+      <p class="note" id="gcAviso"></p>
+    </div>
+
+  </section>
+</div>
+
+<div class="wide">
+  <section class="panel"><h2>Nível no rio da estação selecionada <small id="hydnote"></small></h2>
+    <div class="chartbox"><canvas id="hyd" aria-label="Hidrogramas das cinco estações do rio"></canvas></div></section>
+  <section class="panel"><h2>Uplinks por canal <small>últimos 30 min · preenchido = entregue · contorno vermelho = colisão</small></h2>
+    <div class="chartbox"><canvas id="spec" aria-label="Espectro de uplinks por canal"></canvas></div></section>
+</div>
+
+<section class="panel" style="margin-top:16px" aria-labelledby="hmuni">
+  <h2 id="hmuni">Situação do município <small id="muninote"></small></h2>
+  <p id="pmgrd" class="note" style="margin:0 0 10px"></p>
+  <div class="munigrid">
+    <div class="scroll" style="max-height:none"><table id="tbMuni"></table>
+      <p class="note">Contagens = nível de cada estação na central (cinza: sem dado). Clique numa bacia para ver o nível das suas estações no gráfico acima. Pop.: IBGE 2010 por bacia (Maia et al., 2013); * na linha do município = população das bacias com alguma estação em Alerta ou acima.</p>
+      <p class="note"><label for="csvChuva">Chuva observada (CSV: data e hora; mm por passo, por exemplo exportação do CEMADEN ou do INMET):</label> <input type="file" id="csvChuva" accept=".csv,.txt"></p></div>
+    <div class="chartbox" style="height:280px"><canvas id="muniChart" aria-label="Estações por nível de alerta na central ao longo do tempo e chuva média"></canvas></div>
+  </div>
+</section>
+
+<div class="verif">
+  <section class="panel"><h2>Antecipação <small>Tabela IV · verificação</small></h2>
+    <p class="note">Sorteia eventos com H 1,5–2,6 m, t<sub>p</sub> 1,5–4,5 h, k 2,5–6, τ 20–70 min e α 0,85–1.</p>
+    <div class="chk"><label for="mcN">Eventos</label><input type="number" id="mcN" value="2000" min="200" max="20000" step="100" style="width:90px">
+    <button class="btn small" id="mcRun" type="button">Executar</button></div>
+    <div class="res" id="mcRes"></div></section>
+  <section class="panel"><h2>Colisões em evento <small>Eq. (4)</small></h2>
+    <div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="row"><label class="lbl" for="cN">N nós</label><input type="number" id="cN" value="25" min="2" max="200"></div>
+      <div class="row"><label class="lbl" for="cC">Canais C</label><select id="cC"><option>1</option><option selected>8</option></select></div>
+      <div class="row"><label class="lbl" for="cJ">Janela J (s)</label><input type="number" id="cJ" value="10" min="0.5" step="0.5"></div>
+      <div class="row"><label class="lbl" for="cSF">SF</label><select id="cSF"><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option></select></div>
+    </div>
+    <button class="btn small" id="colRun" type="button" style="margin-top:8px">Calcular e simular</button>
+    <div class="res" id="colRes"></div></section>
+  <section class="panel"><h2>Autonomia <small>Seção V</small></h2>
+    <div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="row"><label class="lbl" for="vE">Dias/ano em A=3</label><input type="number" id="vE" value="10" min="0" max="365"></div>
+      <div class="row"><label class="lbl" for="vS">Autodescarga %/mês</label><input type="number" id="vS" value="1" min="0" step="0.1"></div>
+      <div class="row"><label class="lbl" for="vI">Corrente de sono <span class="u">(µA)</span></label><input type="number" id="vI" value="15" min="1" step="1"></div>
+      <div class="row"><label class="lbl" for="vW">Espera RX1/RX2</label><select id="vW"><option value="leve">Sono leve</option><option value="acordado">Acordado</option></select></div>
+    </div>
+    <div class="res" id="vRes"></div></section>
+</div>
+
+<!-- dados do simulador, carregados antes da lógica: ver dados/jgeo.js, dados/jitm.js, dados/series.js -->
+<script src="../dados/jgeo.js"></script>
+<script src="../dados/jitm.js"></script>
+<script src="../dados/series.js"></script>
+<!-- vista 3D: three.js r128 e OrbitControls; sem rede, a página continua com o mapa 2D -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+/* ============================================================ utilidades */
+const $ = s => document.querySelector(s);
+const fmt = (x, d = 1) => Number.isFinite(x) ? x.toLocaleString("pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d}) : "—";
+const hhmmss = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`; };
+const hhmm = s => hhmmss(s).slice(0, 5);
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rnd = mulberry32(20261002);
+const U = (a, b) => a + (b - a) * rnd();
+function gauss(){ let u = 0, v = 0; while (u === 0) u = rnd(); while (v === 0) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function erf(x){ const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+function PhiInv(p){ let lo = -8, hi = 8; for (let i = 0; i < 60; i++){ const m = (lo + hi) / 2; if (Phi(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+function wilson(k, n, z = 1.96){ if (!n) return [NaN, NaN]; const p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [c - m, c + m]; }
+const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* SHA-256 (implementação compacta, entrada em bytes UTF-8) */
+function sha256(str){
+  const ascii = unescape(encodeURIComponent(str));
+  const rr = (v, a) => (v >>> a) | (v << (32 - a));
+  const maxWord = 2 ** 32; let i, j, result = "";
+  const words = [], bitLen = ascii.length * 8;
+  let hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], pc = k.length;
+  const comp = {};
+  for (let c = 2; pc < 64; c++){ if (!comp[c]){ for (i = 0; i < 313; i += c) comp[i] = c; hash[pc] = (Math.pow(c, .5) * maxWord) | 0; k[pc++] = (Math.pow(c, 1 / 3) * maxWord) | 0; } }
+  let s = ascii + "\x80"; while (s.length % 64 - 56) s += "\x00";
+  for (i = 0; i < s.length; i++){ j = s.charCodeAt(i); words[i >> 2] |= j << ((3 - i) % 4) * 8; }
+  words[words.length] = ((bitLen / maxWord) | 0); words[words.length] = bitLen;
+  for (j = 0; j < words.length;){
+    const w = words.slice(j, j += 16), old = hash; hash = hash.slice(0, 8);
+    for (i = 0; i < 64; i++){
+      const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(t1 + t2) | 0].concat(hash); hash[4] = (hash[4] + t1) | 0;
+    }
+    for (i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+  }
+  for (i = 0; i < 8; i++) for (j = 3; j + 1; j--){ const b = (hash[i] >> (j * 8)) & 255; result += (b < 16 ? "0" : "") + b.toString(16); }
+  return result;
+}
+
+/* ============================================================ modelos do artigo */
+const SENS = {7: -123, 8: -126, 9: -129, 10: -132, 11: -134.5, 12: -137};   // SX1276, BW 125 kHz
+// SIR mínima (dB) para decodificar: linha = SF desejado (7–12), coluna = SF interferente; Goursaud e Gorce (2015), matriz padrão do ns-3
+const SIR_MIN = [[6, -16, -18, -19, -19, -20], [-24, 6, -20, -22, -22, -22], [-27, -27, 6, -23, -25, -25],
+                 [-30, -30, -30, 6, -26, -28], [-33, -33, -33, -33, 6, -29], [-36, -36, -36, -36, -36, 6]];
+const RADIO = {Ptx: 20, Gn: 2, Gg: 5, Lc: 2, f: 915, hm: 1.5, noise: -117};  // noise: -174 + 10log10(125 kHz) + NF 6 dB
+const PL_PHY = 24;                                                            // 11 B de aplicação + 13 B LoRaWAN
+function toaMs(sf, pl = PL_PHY, bw = 125e3, cr = 1, npre = 8){                // Semtech [72]
+  const de = (sf >= 11 && bw === 125e3) ? 1 : 0, ts = 2 ** sf / bw;
+  const n = 8 + Math.max(Math.ceil((8 * pl - 4 * sf + 28 + 16 - 0) / (4 * (sf - 2 * de))) * (cr + 4), 0);
+  return (npre + 4.25 + n) * ts * 1e3;
+}
+function hata(dkm, hb, env){                                                  // modelo de Hata [73]
+  const f = RADIO.f, hm = RADIO.hm, d = Math.max(dkm, 0.05);
+  const ahm = (1.1 * Math.log10(f) - 0.7) * hm - (1.56 * Math.log10(f) - 0.8);
+  let L = 69.55 + 26.16 * Math.log10(f) - 13.82 * Math.log10(hb) - ahm + (44.9 - 6.55 * Math.log10(hb)) * Math.log10(d);
+  if (env === "suburbano") L -= 2 * Math.log10(f / 28) ** 2 + 5.4;
+  return L;
+}
+/* perda de percurso nó–gateway: Hata (Eq. 6) ou tabela ITM quando a geometria é a de Joinville */
+const usaITM = () => P.geo === "joinville" && P.prop !== "hata";
+function perdaEst(ei, env, site, x, y, hb, xs, ys){
+  if (usaITM() && site && ei != null){ // P.2108 §3.1: perda básica até a altura do obstáculo (R = 15 m urbano, 10 m suburbano) + Ah no terminal
+    if (P.prop === "itm_mdt_p2108") return JITM.mdtR[site][ei] + JITM.clutter[ei];
+    return (P.prop === "itm_mds" ? JITM.mds : JITM.mdt)[site][ei]; }
+  return hata(Math.hypot(xs - x, ys - y), hb, env);
+}
+/* ganho da antena do gateway relativo aos 5 dBi do orçamento e, se ligado, perda pelo diagrama vertical (ITU-R F.1336, omni):
+   G(θ) = G0 − 12 (θ/θ3)², θ3 = 107,6·10^(−0,1·G0) graus, limitada a 12 dB; θ = ângulo de depressão até a estação */
+const ganhoGw = g => g.central ? +P.GgC : +P.GgB;
+function ajusteAntena(ei, site, central, d_km, G0){
+  let L = RADIO.Gg - G0;
+  if (P.diagrama && site && ei != null && JITM.cota[site] !== undefined){
+    const dz = (JITM.cota[site] + JITM.hb[site]) - (JITM.cotaEst[ei] + RADIO.hm), th = Math.atan2(Math.abs(dz), Math.max(50, d_km * 1000)) * 180 / Math.PI;
+    const th3 = 107.6 * 10 ** (-0.1 * G0); L += Math.min(12, 12 * (th / th3) ** 2); }
+  return L;
+}
+const perda = (n, g) => perdaEst(n.est, envDe(n), g.site, g.x, g.y, g.hb, n.x, n.y) + (g.central ? 0 : +P.penBorda)   // borda: antena dentro do prédio
+  + ajusteAntena(n.est, g.site, g.central, Math.hypot(n.x - g.x, n.y - g.y), ganhoGw(g));
+const pCovL = (L, sf, sigma) => Phi((budget(sf) - L) / sigma);
+const budget = sf => RADIO.Ptx + RADIO.Gn + RADIO.Gg - RADIO.Lc - SENS[sf];
+const pCov = (d, sf, hb, env, sigma) => Phi((budget(sf) - hata(d, hb, env)) / sigma);    // Eq. (3)
+function r95(sf, hb, env, sigma, extra = 0){ const a = 44.9 - 6.55 * Math.log10(hb); return 10 ** ((budget(sf) - extra - PhiInv(0.95) * sigma - hata(1, hb, env)) / a); }
+const gammaH = (t, H, tp, k) => { if (t <= 0) return 0; const x = t / tp; return H * x ** k * Math.exp(k * (1 - x)); };   // hidrograma gama (Seção VI-A)
+const T_TX = [360, 10, 5, 2];  // min, Eq. T_tx(A)
+const NOMES = ["Observação", "Atenção", "Alerta", "Alerta Máximo"];
+function qTx(sf, espera){                                                     // mAh por uplink (Seção V)
+  const Qat = 40, Qrx = espera === "acordado" ? 2.5 + 80 : 2.5;
+  return (Qat + Qrx + 120 * toaMs(sf) / 1e3) / 3600;
+}
+function vida(E, s, Isono_mA, espera, sf = 7, C = 3500, eta = 0.8){          // autonomia V (Seção V)
+  const Q = n => 24 * Isono_mA + n * qTx(sf, espera);
+  return eta * C / ((365 - E) * Q(4) + E * Q(720) + 12 * s * C);
+}
+
+/* ============================================================ parâmetros */
+const DEF = {
+  seed: 20261002, geo: "joinville", central: "prefeitura", nBorda: 6, bordaMorro: false, hbB: 8, hbC: 0, prop: "hata", penBorda: 0, GgC: 5, GgB: 5, diagrama: false, limiares: "genericos", serieReal: "itapoa_2023_01_18", hidro: "sintetica", chuvaCen: "completa", setor: "CA", celV: 15, celR: 5, celY: 5, durChuva: 180, orog: false, horizonte: 16, Rb: 5, amb: "misto", sigma: 8, sombra: "H3", cel: 1.0, TR: 10, mare: 0.4, surto: 0,
+  canais: 8, politica: "adaptativa", Tfixo: 60, Jmodo: "auto", Jman: 30, espera: "leve",
+  sfModo: "auto", sfFixo: 9, dwell: true, captura: false, colisao: "aloha", demod: 0,
+  H: 1.8, tp: 3, k: 4, tau: 35, alfa: 0.98, inicio: 1.0, limChuva: 30,
+  Th: 30, pers: 20, histReed: 0.05, onda: 0.03, Isono: 15, lte: true
+};
+const SCHEMA = [
+  ["seed","Semente","number",1,null,"Mesma semente, mesmo resultado"],
+  ["geo","Geometria","select",null,[["joinville","Joinville (SIMGeo + PMGRD)"],["ilustrativa","Ilustrativa (anel)"]],""],
+  ["central","Gateway central","select",null,[["prefeitura","Telhado da Prefeitura (20 m), fase 1 planejada"],["boavista","Mirante do Morro do Boa Vista (100 m), possibilidade futura"]],"Só Joinville"],
+  ["bordaMorro","Permitir gateway de borda no Mirante","check",null,null,"Fase futura; na fase 1 as bordas ficam em prédios municipais"],
+  ["nBorda","Gateways de borda (RAK7266)","number",1,null,"Escolha gulosa entre 15 sítios"],
+  ["hbB","Altura das antenas de borda (m)","number",1,null,"Hata; o ITM usa 8 m"],
+  ["hbC","Altura efetiva do central (m, 0 = padrão)","number",5,null,"Padrão: 20 m na Prefeitura, 100 m no Boa Vista (Hata)"],
+  ["horizonte","Horizonte (h)","number",1,null,""],
+  ["Rb","Raio do anel (km, só ilustrativa)","number",0.5,null,"Fig. 8"],
+  ["prop","Modelo de propagação","select",null,[["hata","Hata (artigo)"],["itm_mdt","ITM com relevo (MDT aproximado)"],["itm_mdt_p2108","ITM até o topo dos obstáculos + P.2108 no nó"],["itm_mds","ITM sobre a superfície (MDS)"]],"ITM: Copernicus GLO-30, torre de 30 m no Boa Vista; só Joinville"],
+  ["penBorda","Perda de entrada nos prédios de borda (dB)","number",0.1,null,"Antena interna do RAK7266; ITU-R P.2109-0, alvenaria: 14,3 (mediana), 18,5 (P70)"],
+  ["GgC","Ganho da antena do central (dBi)","number",1,null,"Orçamento do artigo: 5 dBi"],
+  ["GgB","Ganho da antena dos gateways de borda (dBi)","number",1,null,"Opções avaliadas: 5 e 8 dBi"],
+  ["diagrama","Diagrama vertical das antenas","check",null,null,"ITU-R F.1336, omnidirecional: θ3 = 107,6·10^(−0,1·G0)"],
+  ["amb","Ambiente de propagação","select",null,[["misto","Misto: urbano no Cachoeira"],["suburbano","Suburbano"],["urbano","Urbano"]],"Hata [73]"],
+  ["cel","Celeridade da onda de cheia (m/s)","number",0.1,null,"Só Joinville: τ = 1,3·d/c"],
+  ["hidro","Hidrologia","select",null,[["sintetica","Hidrograma sintético (artigo)"],["chuva","Dirigida pela chuva (SCS-CN + HU)"]],"Só Joinville"],
+  ["chuvaCen","Distribuição da chuva","select",null,[["completa","Todo o município"],["setor","Setorizada por bacia"],["celula","Célula convectiva móvel"],["real","Série observada"]],"Com hidrologia pela chuva"],
+  ["serieReal","Série observada","select",null,[["itapoa_2023_01_18","Itapoá A851, 18/01/2023 (convectivo)"],["itapoa_2023_06_15","Itapoá A851, 15/06/2023 (frontal)"],["custom","CSV carregado"]],"Uniforme no município; hora → blocos de 5 min"],
+  ["setor","Bacias com chuva (siglas)","text",null,null,"Ex.: CA ou CU,PI · CU PI CA VL VS"],
+  ["celV","Velocidade da célula (km/h)","number",1,null,"Oeste → leste"],
+  ["celR","Raio da célula (km)","number",0.5,null,""],
+  ["celY","Trajetória da célula, y (km)","number",0.5,null,"0 = latitude da Prefeitura"],
+  ["durChuva","Duração da chuva (min)","number",15,null,"Blocos alternados de 5 min"],
+  ["orog","Fator orográfico","check",null,null,"Escala a chuva pelas isoietas anuais (Mello et al., 2012; Mello e Koehntopp, 2017; hipótese)"],
+  ["TR","Tempo de retorno da chuva (anos)","number",1,null,"IDF do PMSB (Lopes e Ramos, 2007)"],
+  ["mare","Amplitude da maré (m)","number",0.05,null,"Cachoeira e vertentes"],
+  ["surto","Maré meteorológica (m)","number",0.05,null,""],
+  ["sigma","Sombreamento <span class=\"u\">σ</span> (dB)","number",0.5,null,"Eq. (3)"],
+  ["sombra","Modelo de sombreamento","select",null,[["H3","Independente por quadro (H3)"],["fixo","Fixo por enlace + 2 dB rápido"]],""],
+  ["canais","Canais de uplink C","select",null,[["8","8 (LoRaWAN AU915)"],["1","1 (P2P de origem)"]],"Eq. (4)"],
+  ["politica","Política de transmissão","select",null,[["adaptativa","Adaptativa (borda)"],["fixa","Período fixo"]],""],
+  ["Tfixo","Período fixo (min)","number",5,null,"Só na política fixa"],
+  ["Jmodo","Atraso aleatório J","select",null,[["auto","Regra do artigo: 30 s (SF7–9), 45 s (SF10)"],["manual","Manual"]],""],
+  ["Jman","J manual (s)","number",1,null,""],
+  ["espera","MCU nas janelas RX1/RX2","select",null,[["leve","Sono leve (2,5 mA·s)"],["acordado","Acordado (+80 mA·s)"]],"Seção V"],
+  ["sfModo","Escolha do SF","select",null,[["auto","Menor SF com P ≥ 0,95"],["fixo","SF fixo"]],""],
+  ["sfFixo","SF fixo","number",1,null,""],
+  ["dwell","Limite de permanência 400 ms","check",null,null,"AU915: SF ≤ 10"],
+  ["colisao","Modelo de colisão","select",null,[["aloha","ALOHA: sobreposição no mesmo SF e canal perde (artigo)"],["captura","Captura: o mais forte por 6 dB sobrevive, SFs ortogonais"],["goursaud","SIR por SF (Goursaud e Gorce, 2015; padrão do ns-3), com interferência entre SFs"]],"E15"],
+  ["demod","Demoduladores por gateway (0 = sem limite)","number",1,null,"SX1301: 8; SX1302/1303: 8 + 8"],
+  ["H","Pico de cheia H (m)","number",0.1,null,"Seção VI-A"],
+  ["tp","Tempo de pico <span class=\"u\">t<sub>p</sub></span> (h)","number",0.1,null,""],
+  ["k","Forma k","number",0.5,null,""],
+  ["tau","Trânsito entre estações <span class=\"u\">τ</span> (min)","number",1,null,""],
+  ["alfa","Atenuação por trecho <span class=\"u\">α</span>","number",0.01,null,""],
+  ["inicio","Início da cheia (h)","number",0.1,null,""],
+  ["limiares","Limiares de chuva","select",null,[["genericos","Genéricos (artigo): limiar de 1 h abaixo"],["oficiais","Oficiais: 60 mm/h ou 100 mm acumulados (Plano de Contingência 2023)"]],"Levam a estação a Atenção"],
+  ["limChuva","Limiar de chuva em 1 h (mm)","number",1,null,"Só nos limiares genéricos"],
+  ["Th","Permanência para rebaixar <span class=\"u\">T<sub>h</sub></span> (min)","number",1,null,"Eq. (2)"],
+  ["pers","Filtro de persistência (s)","number",1,null,""],
+  ["histReed","Histerese do contato <span class=\"u\">δ</span> (m)","number",0.01,null,""],
+  ["onda","Ondulação da superfície (m)","number",0.01,null,"Testa o filtro"],
+  ["Isono","Corrente de sono <span class=\"u\">(µA)</span>","number",1,null,""],
+  ["lte","LTE de reserva nos gateways","check",null,null,"RAK7266 e RAK7289CV2"]
+];
+let P = {...DEF};
+const PRESETS = {
+  ref: {}, extremo: {H: 2.4, tp: 1.8, k: 3, tau: 22, cel: 1.6, TR: 50, surto: 0.4},
+  itmPref: {prop: "itm_mdt"}, prefInterna: {penBorda: 14.3}, prefInterna8: {penBorda: 14.3, GgB: 8, GgC: 8, diagrama: true},
+  real0118: {hidro: "chuva", chuvaCen: "real", serieReal: "itapoa_2023_01_18", limiares: "oficiais"},
+  real0615: {hidro: "chuva", chuvaCen: "real", serieReal: "itapoa_2023_06_15", limiares: "oficiais"},
+  mareOficial: {H: 0.3, surto: 0.8, limiares: "oficiais"},
+  chuvaTotal: {hidro: "chuva", chuvaCen: "completa", TR: 25},
+  setorCA: {hidro: "chuva", chuvaCen: "setor", setor: "CA", TR: 50},
+  setorCUPI: {hidro: "chuva", chuvaCen: "setor", setor: "CU,PI", TR: 25},
+  celula: {hidro: "chuva", chuvaCen: "celula", TR: 50, celV: 8, celR: 6, celY: 0},
+  falhas: {}, p2p: {canais: "1", Jmodo: "manual", Jman: 10}, fixa60: {politica: "fixa", Tfixo: 60}, acordado: {espera: "acordado"},
+  boavista: {central: "boavista"}, itmBV: {central: "boavista", prop: "itm_mdt"}, bvInterna: {central: "boavista", penBorda: 14.3},
+  bordaMirante: {prop: "itm_mdt", bordaMorro: true}
+};
+
+const SAIDA = {CU: [3.5, 9.5], CA: [3.0, -1.0], PI: [-1.5, -16.0], VL: null, VS: null};   // foz aproximada, km a partir da Prefeitura
+const NOME_BACIA = {CU: "Cubatão do Norte", CA: "Cachoeira", PI: "Piraí", VL: "Vertente Leste", VS: "Vertente Sul"};
+const envDe = n => P.amb === "misto" ? (n.bacia === "CA" ? "urbano" : "suburbano") : P.amb;
+/* IDF de Joinville, Lopes (2006): P(d) = 1,14·[(ln d)/7,3]^1,5·[75,802 − 27,068·ln(−ln(1−1/T)) − 15,622], d em min, P em mm */
+const idfP = (d, T) => 1.14 * Math.pow(Math.log(d) / 7.3, 1.5) * (75.802 - 27.068 * Math.log(-Math.log(1 - 1 / T)) - 15.622);
+function blocos(T, dur = 180, dt = 5){            // chuva de projeto por blocos alternados (mm por bloco)
+  const n = dur / dt, inc = []; for (let k = 1; k <= n; k++) inc.push(idfP(k * dt, T) - (k > 1 ? idfP((k - 1) * dt, T) : 0));
+  const out = new Array(n).fill(0), c = Math.floor((n - 1) / 2); inc.forEach((v, k) => { const pos = c + (k % 2 ? -1 : 1) * Math.ceil(k / 2); out[Math.max(0, Math.min(n - 1, pos))] += v; });
+  return out;
+}
+
+/* ============================================================ estado */
+let S;
+function Jde(sf){ return P.Jmodo === "manual" ? +P.Jman : (sf >= 10 ? 45 : 30); }
+function build(){
+  rnd = mulberry32(+P.seed);
+  const Rb = +P.Rb, C = +P.canais;
+  if (P.geo === "joinville") return buildJoinville(C);
+  // gateways: central no centro (20 m), seis de borda a cada 60° (8 m) — Fig. 8
+  const tipos = ["Escola municipal", "Intendência", "Pronto atendimento", "Escola municipal", "Intendência", "Pronto atendimento"];
+  const gws = [{id: "C", nome: "Sede da prefeitura", modelo: "RAK7289CV2", x: 0, y: 0, hb: 20, central: true}];
+  for (let i = 0; i < 6; i++){ const a = (30 + 60 * i) * Math.PI / 180; gws.push({id: "B" + (i + 1), nome: tipos[i], modelo: "RAK7266", x: Rb * Math.cos(a), y: Rb * Math.sin(a), hb: 8, central: false}); }
+  gws.forEach(g => Object.assign(g, {energia: true, nobreak: g.central, acesso: true, rx: 0, encLTE: 0, semAcesso: 0, colis: 0, ultStat: 0, semResp: false, avisoLTE: false, tFalha: null, tDet: null}));
+  // cinco rios, oeste (Serra do Mar) → leste (baía); cinco estações por rio em série
+  const rios = [];
+  for (let r = 0; r < 5; r++){
+    const p0 = [-0.82 * Rb, (r - 2) * 0.30 * Rb + 0.05 * Rb * Math.sin(3 * r)];
+    const p1 = [0.05 * Rb, (r - 2) * 0.40 * Rb + 0.08 * Rb * Math.cos(2 * r)], p2 = [1.06 * Rb, (r - 2) * 0.34 * Rb];
+    const H = +P.H * U(0.88, 1.12), tp = +P.tp * U(0.9, 1.1), t0 = (+P.inicio + U(-0.4, 0.6)) * 3600;
+    rios.push({id: r, nome: "Bacia " + String.fromCharCode(65 + r), p0, p1, p2, H, tp, t0, chuva: blocos(+P.TR).map(v => v * U(0.85, 1.15)), mare: 0});
+  }
+  const bez = (R, t) => [(1 - t) ** 2 * R.p0[0] + 2 * (1 - t) * t * R.p1[0] + t * t * R.p2[0], (1 - t) ** 2 * R.p0[1] + 2 * (1 - t) * t * R.p1[1] + t * t * R.p2[1]];
+  rios.forEach(R => R.bez = t => bez(R, t));
+  const nodes = [];
+  rios.forEach(R => { [0.08, 0.27, 0.46, 0.65, 0.84].forEach((f, j) => {
+    const [x, y] = R.bez(f);
+    nodes.push({i: nodes.length, rio: R.id, j, nome: `${R.nome.slice(-1)}${j + 1}`, x, y,
+      dev: "70B3D57ED00" + (1000 + nodes.length).toString(16).toUpperCase(), cal: {a: 1 + gauss() * 0.004, b: gauss() * 0.003},
+      th: [0.9, 1.2, 1.5], cont: [0, 0, 0], contRaw: [0, 0, 0], contDesde: [0, 0, 0], A: 0, abaixoDesde: null,
+      tCross: [null, null, null], vk: null, tPrev: null, faseOnda: U(0, 6.28), fcnt: 0, txAt: null, prox: U(0, 6 * 3600),
+      q: 0, vivo: true, bins: new Float64Array(60), binIdx: -1, P1h: 0, txEvt: 0, txTot: 0, dl: null, reserva: false, bacia: "", longo: "", fm: 0});
+  }); });
+  // atenuação e atraso por trecho
+  nodes.forEach(n => { const R = rios[n.rio]; n.amp = R.H * (+P.alfa) ** n.j; n.lag = n.j * (+P.tau) * 60; });
+  finalizar(gws, rios, nodes, C);
+}
+function novoNo(i, extra){
+  return Object.assign({i, dev: "70B3D57ED00" + (1000 + i).toString(16).toUpperCase(), cal: {a: 1 + gauss() * 0.004, b: gauss() * 0.003},
+    th: [0.9, 1.2, 1.5], cont: [0, 0, 0], contRaw: [0, 0, 0], contDesde: [0, 0, 0], A: 0, abaixoDesde: null,
+    tCross: [null, null, null], vk: null, tPrev: null, faseOnda: U(0, 6.28), fcnt: 0, txAt: null, prox: U(0, 6 * 3600),
+    q: 0, vivo: true, bins: new Float64Array(60), binIdx: -1, P1h: 0, txEvt: 0, txTot: 0, dl: null, reserva: false, fm: 0}, extra);
+}
+function buildJoinville(C){
+  // gateway central na Prefeitura (origem, trilaterado); 6 de borda escolhidos por algoritmo guloso entre sítios municipais
+  const E = JGEO.estacoes, cand = JGEO.candidatos, sfMax = P.dwell ? 10 : 12;
+  const envE = e => P.amb === "misto" ? (e.bacia === "CA" ? "urbano" : "suburbano") : P.amb;
+  const pcE = (e, s) => { const ei = E.indexOf(e), d = Math.hypot(e.xy[0] - s.x, e.xy[1] - s.y);
+    return pCovL(perdaEst(ei, envE(e), s.site, s.x, s.y, s.hb, e.xy[0], e.xy[1]) + (s.borda ? +P.penBorda : 0) + ajusteAntena(ei, s.site, !s.borda, d, s.borda ? +P.GgB : +P.GgC), sfMax, +P.sigma); };
+  const sitioC = c => ({x: c.xy[0], y: c.xy[1], hb: +P.hbB, site: c.nome + "@8", borda: true});
+  const torre = cand.find(c => c.nome === "Torre CELESC");
+  const cen = P.central === "boavista" ? {x: torre.xy[0], y: torre.xy[1], hb: +P.hbC || 100, nome: "Mirante do Morro do Boa Vista (futuro)", site: "Torre CELESC@30"} : {x: 0, y: 0, hb: +P.hbC || 20, nome: "Sede da Prefeitura", site: "Prefeitura@20"};
+  const escolhidos = [];
+  const valor = sel => E.reduce((s, e) => { const ps = [pcE(e, cen), ...sel.map(c => pcE(e, sitioC(c)))].sort((a, b) => b - a);
+    return s + (ps[0] >= 0.95 ? 1 : 0) + 0.5 * (ps[1] >= 0.95 ? 1 : 0) + 0.01 * ps[0]; }, 0);
+  for (let k = 0; k < Math.max(0, Math.min(14, +P.nBorda)); k++){ let best = null, bv = -1;
+    for (const c of cand){ if (escolhidos.includes(c) || Math.hypot(c.xy[0] - cen.x, c.xy[1] - cen.y) < 1 || (!P.bordaMorro && c.nome === "Torre CELESC")) continue; const v = valor([...escolhidos, c]); if (v > bv){ bv = v; best = c; } }
+    escolhidos.push(best); }
+  const gws = [{id: "C", nome: cen.nome, modelo: "RAK7289CV2", x: cen.x, y: cen.y, hb: cen.hb, central: true, site: cen.site}];
+  escolhidos.forEach((c, k) => gws.push({id: "B" + (k + 1), nome: c.nome, modelo: "RAK7266", x: c.xy[0], y: c.xy[1], hb: +P.hbB, central: false, site: c.nome + "@8"}));
+  gws.forEach(g => Object.assign(g, {energia: true, nobreak: g.central, acesso: true, rx: 0, encLTE: 0, semAcesso: 0, colis: 0, ultStat: 0, semResp: false, avisoLTE: false, tFalha: null, tDet: null}));
+  // bacias com estações; cadeia montante → jusante por distância à foz (VL e VS: estações costeiras independentes)
+  const siglas = ["CU", "PI", "CA", "VL", "VS"], rios = [], nodes = [];
+  siglas.forEach((sg, r) => {
+    const H = +P.H * U(0.88, 1.12), tp = +P.tp * U(0.9, 1.1), t0 = (+P.inicio + U(-0.4, 0.6)) * 3600;
+    rios.push({id: r, sigla: sg, nome: NOME_BACIA[sg], H, tp, t0, chuva: blocos(+P.TR).map(v => v * U(0.85, 1.15)), mare: (sg === "CU" || sg === "PI") ? 0 : 1});
+    let lista = E.filter(e => e.bacia === sg);
+    const foz = SAIDA[sg];
+    if (foz) lista.sort((a, b) => Math.hypot(b.xy[0] - foz[0], b.xy[1] - foz[1]) - Math.hypot(a.xy[0] - foz[0], a.xy[1] - foz[1]));
+    let lagAc = 0;
+    lista.forEach((e, j) => {
+      const cad = !!foz;
+      if (cad && j > 0){ const pr = lista[j - 1]; lagAc += 1.3 * Math.hypot(e.xy[0] - pr.xy[0], e.xy[1] - pr.xy[1]) * 1000 / +P.cel; }
+      const jj = cad ? j : 0;
+      const n = novoNo(nodes.length, {rio: r, j: cad ? j : 1000 * (j + 1), bacia: sg, nome: sg + (j + 1), longo: e.nome + (e.status === "sugerida" ? " (sugerida PMGRD)" : e.status === "sítio PMJ" ? " (sítio PMJ)" : ""),
+        x: e.xy[0], y: e.xy[1], est: E.indexOf(e), lag: cad ? lagAc : U(0, 600), amp: H * (+P.alfa) ** jj,
+        fm: sg === "CA" ? (j >= lista.length / 2 ? 1 : 0.5) : (sg === "VL" || sg === "VS" ? 1 : 0)});
+      nodes.push(n);
+    });
+  });
+  finalizar(gws, rios, nodes, C);
+}
+function finalizar(gws, rios, nodes, C){
+  const hor = +P.horizonte * 3600;
+  RIOS_TMP = rios; S = null; prepararChuva(rios, nodes);
+  nodes.forEach(n => { n.tVerd = [null, null, null];
+    for (let t = 0; t <= hor; t += 2){ const h = rioBase(n, t) + mareNo(n, t);
+      for (let c = 0; c < 3; c++) if (n.tVerd[c] === null && h >= n.th[c]) n.tVerd[c] = t; } });
+  // escolha do SF e sombreamento fixo por enlace
+  nodes.forEach(n => {
+    n.d = gws.map(g => Math.hypot(n.x - g.x, n.y - g.y));
+    n.somb = gws.map(() => gauss() * Math.sqrt(Math.max((+P.sigma) ** 2 - 4, 0)));
+    const sfMax = P.dwell ? 10 : 12;
+    if (P.sfModo === "fixo") n.sf = Math.min(+P.sfFixo, sfMax);
+    else { n.sf = sfMax; for (let sf = 7; sf <= sfMax; sf++){ if (Math.max(...gws.map(g => pCovL(perda(n, g), sf, +P.sigma))) >= 0.95){ n.sf = sf; break; } } }
+    n.pcov = gws.map(g => pCovL(perda(n, g), n.sf, +P.sigma));
+    n.foraCob = Math.max(...n.pcov) < 0.95;
+    if (P.politica === "fixa") n.prox = U(0, +P.Tfixo * 60);
+  });
+  const srv = nodes.map(() => ({A: null, ult: null, gws: [], rssi: null, snr: null, tA3: null, silencio: false, bat: null, preAlerta: null, ultFcnt: -1}));
+  // falhas programadas do cenário
+  const falhas = [];
+  if ($("#preset").value === "falhas") falhas.push({t: 2.5 * 3600, gw: "B3", tipo: "acesso"}, {t: 2.5 * 3600, gw: "B4", tipo: "energia"}, {t: 3.0 * 3600, gw: "B4", tipo: "nobreak"});
+  S = {t: 0, hor, gws, rios, nodes, srv, ar: [], entregas: [], logA: [], hPrev: "0".repeat(64), anim: [], falhas,
+       stats: {tx: 0, txEvt: 0, entEvt: 0, perd: 0, colis: 0, semAcesso: 0, dup: 0}, pares: [], reservas: 25, sel: 0, rodando: false, C, historico: [], lat: [], hist: [], pm: {a: 0, max: 0, tPrim: [0, null, null, null]}};
+  logMsg("Rede montada", `${P.geo === "joinville" ? "Joinville: " + gws.slice(1).map(g => g.nome).join(", ") : "anel ilustrativo"} · 25 estações, ${S.reservas} reservas · C = ${C} · σ = ${P.sigma} dB · chuva TR ${P.TR} anos${P.geo === "joinville" && P.hidro === "chuva" ? " · " + ({completa: "todo o município", setor: "setor " + P.setor, celula: "célula móvel a " + P.celV + " km/h"})[P.chuvaCen] : " · hidrograma sintético"}`);
+}
+
+/* ============================================================ registro e cadeia de hashes */
+function logMsg(tit, txt){ S.logA.unshift({t: S ? S.t : 0, tit, txt, h: null}); if (S.logA.length > 400) S.logA.pop(); }
+function registrarAlerta(n, A, gwsRx){
+  const m = `${hhmmss(S.t)}|${n.nome}|${n.dev}|A=${A}|cal=${n.cal.a.toFixed(4)},${n.cal.b.toFixed(4)}|fw=2.1.0|gw=${gwsRx.join(",")}`;
+  const h = sha256(S.hPrev + m); S.hPrev = h;
+  S.logA.unshift({t: S.t, tit: `${n.nome} → ${NOMES[A]}`, txt: m, h});
+}
+
+/* ============================================================ passo de simulação (1 s) */
+/* maré semidiurna (M2, 12,42 h) com atraso de 45 min em relação à baía (Plano de Drenagem, p. 117) + maré meteorológica */
+function mareNo(n, t){ if (!n.fm) return 0; return n.fm * ((+P.mare) * Math.cos(2 * Math.PI * (t - 2700) / 44712) + (+P.surto)); }
+function nivel(n, t){ return rioBase(n, t) + mareNo(n, t) + (+P.onda) * Math.sin(2 * Math.PI * t / 9 + n.faseOnda); }
+function chuvaInt(R, t){ const k = Math.floor((t - (R.t0 - 1.5 * 3600)) / 300); return (k >= 0 && k < R.chuva.length) ? R.chuva[k] * 12 : 0; } // mm/h; blocos de 5 min, 1,5 h antes da cheia
+/* chuva por estação (mm/h): blocos de 5 min a partir de n.ti */
+function chuvaNo(n, t){ if (!n.chuva) return 0; const k = Math.floor((t - n.ti) / 300); return (k >= 0 && k < n.chuva.length) ? n.chuva[k] * 12 : 0; }
+/* nível fluvial (sem maré nem ondulação): série dirigida pela chuva, quando houver; senão hidrograma sintético */
+function rioBase(n, t){
+  if (n.hs){ const x = (t - n.lag) / 60; if (x <= 0) return 0; const i = Math.floor(x); if (i >= n.hs.length - 1) return n.hs[n.hs.length - 1] * n.atn;
+    return (n.hs[i] + (n.hs[i + 1] - n.hs[i]) * (x - i)) * n.atn; }
+  const R = (S && S.rios ? S.rios : RIOS_TMP)[n.rio]; return gammaH((t - R.t0 - n.lag) / 3600, n.amp, R.tp, +P.k);
+}
+let RIOS_TMP = [];
+// CN (hipótese) coerente com o uso do solo de 2005 (CCJ/Univille): Cubatão ~60 % em APA florestada, Piraí com rizicultura,
+// Cachoeira urbanizado; solos argilosos pouco permeáveis elevam os valores. Áreas: Oliveira et al. (2017); Piraí = parcela em Joinville (SIMGeo).
+const CN_B = {CU: 70, PI: 72, CA: 85, VL: 80, VS: 80}, AREA_B = {CU: 491.7, PI: 310.4, CA: 81.4, VL: 10, VS: 10};
+// população (IBGE 2010) por bacia, Maia et al. (2013): Cachoeira = 49 % de 515.288 hab.; Cubatão sem dado na fonte
+const POP_B = {CA: 252491, VL: 103223, VS: 31095, PI: 55825, CU: null};
+/* fator orográfico: razão entre a chuva anual no local e a média da bacia.
+   Cachoeira: isoietas de Mello e Koehntopp (2017, fig. 5), 1.801,5 mm no sul a 2.316,7 mm no norte, média 1.957,3 mm; interpolação linear na coordenada norte.
+   Cubatão: faixa de 2.400-2.600 mm na frente da escarpa e 2.200-2.400 mm perto da foz, média 2.240 mm (Mello et al., 2012, via Maia et al., 2013).
+   Piraí e vertentes: sem isoietas na fonte (fator 1). Supõe que a chuva intensa escala como a anual. */
+function fatorOrog(n, nodes){
+  if (!P.orog) return 1;
+  if (n.bacia === "CA"){ const ca = nodes.filter(m => m.bacia === "CA"), v = ca.map(m => m.y), lo = Math.min(...v), hi = Math.max(...v);
+    return (1801.5 + (2316.7 - 1801.5) * (hi > lo ? (n.y - lo) / (hi - lo) : 0.5)) / 1957.3; }
+  if (n.bacia === "CU") return (n.x < -3 ? 2500 : 2300) / 2240;
+  return 1;
+}
+function prepararChuva(rios, nodes){
+  const hor = +P.horizonte * 3600, Ti = +P.inicio * 3600;
+  const usar = P.geo === "joinville" && P.hidro === "chuva";
+  if (!usar){ nodes.forEach(n => { const R = rios[n.rio]; n.chuva = R.chuva; n.ti = R.t0 - 1.5 * 3600; n.hs = null; }); return; }
+  const base = blocos(+P.TR, Math.max(15, +P.durChuva));
+  const setor = String(P.setor).toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  const xs = nodes.map(n => n.x), xmin = Math.min(...xs), xmax = Math.max(...xs), r = Math.max(0.5, +P.celR), v = Math.max(1, +P.celV);
+  const nCel = Math.ceil(((xmax - xmin) + 6 * r) / v * 12), I60 = idfP(60, +P.TR);
+  nodes.forEach(n => {
+    n.ti = Ti; const fo = fatorOrog(n, nodes); n.fo = fo;
+    if (P.chuvaCen === "real"){
+      const s = SERIES[P.serieReal] || SERIES.itapoa_2023_01_18, k = Math.max(1, Math.round(s.passo_min / 5));
+      n.chuva = s.mm.flatMap(v => Array(k).fill(fo * v / k));           // série uniforme no município, distribuída em blocos de 5 min
+    } else if (P.chuvaCen === "celula"){
+      n.chuva = Array.from({length: nCel}, (_, k) => { const cx = xmin - 3 * r + v * (k + 0.5) / 12, d2 = (n.x - cx) ** 2 + (n.y - +P.celY) ** 2; return fo * I60 / 12 * Math.exp(-d2 / (2 * r * r)); });
+    } else {
+      const f = P.chuvaCen === "setor" ? (setor.includes(n.bacia) ? 1 : 0.05) : 1;
+      n.chuva = base.map(b => b * f * fo * U(0.9, 1.1));
+    }
+  });
+  const T = Math.ceil(hor / 60) + 1;
+  const resposta = (chuva, sg, tpU) => {            // SCS-CN incremental + hidrograma unitário gama (passo de 60 s)
+    const S_ = 25400 / CN_B[sg] - 254, Ia = 0.2 * S_; let Pc = 0, Pe0 = 0; const pe = chuva.map(p => { Pc += p; const Pe = Pc > Ia ? (Pc - Ia) ** 2 / (Pc + 0.8 * S_) : 0; const d = Pe - Pe0; Pe0 = Pe; return d; });
+    const q = new Float64Array(T);
+    pe.forEach((e, k) => { if (e <= 0) return; const tk = Ti + k * 300 + 150; for (let i = 0; i < T; i++){ const tau = (i * 60 - tk) / 3600; if (tau > 0) q[i] += e * gammaH(tau, 1, tpU, +P.k); } });
+    return q;
+  };
+  const unidades = [];
+  rios.forEach(R => { const ns = nodes.filter(n => n.rio === R.id); if (!ns.length) return;
+    if (R.sigla === "VL" || R.sigla === "VS") ns.forEach(n => unidades.push({R, ns: [n], A: AREA_B[R.sigla]}));
+    else unidades.push({R, ns, A: AREA_B[R.sigla]}); });
+  unidades.forEach(u => {
+    const sg = u.R.sigla, tpU = +P.tp * Math.pow(u.A / 200, 0.3);
+    const L = Math.max(...u.ns.map(n => n.chuva.length));
+    const media = Array.from({length: L}, (_, k) => u.ns.reduce((s, n) => s + (n.chuva[k] || 0), 0) / u.ns.length);
+    const q = resposta(media, sg, tpU);
+    const qref = resposta(blocos(10, 180), sg, tpU);      // referência: chuva de projeto de 10 anos e 3 h em toda a bacia = pico H
+    let qmax = 0; for (const v_ of qref) if (v_ > qmax) qmax = v_;
+    const hs = new Float64Array(T); for (let i = 0; i < T; i++) hs[i] = qmax > 0 ? u.R.H * Math.pow(Math.max(0, q[i]) / qmax, 0.6) : 0;
+    u.ns.forEach(n => { n.hs = hs; n.atn = n.amp / u.R.H; });
+  });
+}
+
+/* marégrafo EPAGRI-CIRAM do Joinville Iate Clube: cota SIRGAS = leitura − 0,954 m; nível médio do mar = +0,114 m (Negri et al., 2021) */
+const mareSIRGAS = t => 0.114 + (+P.mare) * Math.cos(2 * Math.PI * (t - 2700) / 44712) + (+P.surto);
+const NOMES_PM = ["Normal", "Atenção", "Alerta", "Emergência"];
+/* nível municipal pela proposta do PMGRD 2026 (chuva prevista em 24 h e maré), aplicada à chuva OBSERVADA média dos pluviômetros da rede,
+   mais as cotas de maré de Negri et al. (2021): 1,20 m (Atenção) e 1,80 m (Alerta) SIRGAS. Hipótese: as marés do PMGRD estão em cota SIRGAS. */
+function nivelMunicipal(t){
+  const p24 = S.nodes.reduce((a, n) => a + (n.Pac || 0), 0) / S.nodes.length, m = mareSIRGAS(t);
+  let a = 0;
+  if (p24 > 20) a = 1;
+  if (p24 > 50 && m >= 1.5) a = 2;
+  if ((p24 > 50 && m >= 1.8) || (p24 > 80 && m >= 1.5)) a = 3;
+  if (m >= 1.2) a = Math.max(a, 1);
+  if (m >= 1.8) a = Math.max(a, 2);
+  return {a, p24, m};
+}
+function aEstrela(n){ let a = 0; for (let c = 0; c < 3; c++) if (n.cont[c]) a = c + 1;
+  const chuva = P.limiares === "oficiais" ? (n.P1h >= 60 || (n.Pac || 0) >= 100) : n.P1h >= +P.limChuva;   // Plano de Contingência 2023: 60 mm/h ou 100 mm/24 h
+  if (chuva) a = Math.max(a, 1); return a; }
+
+function passo(){
+  const t = ++S.t, dt = 1;
+  // falhas programadas
+  for (const f of S.falhas) if (!f.feito && t >= f.t){ f.feito = true; const g = S.gws.find(x => x.id === f.gw);
+    if ((f.tipo === "energia" && !g.nobreak) || f.tipo === "nobreak" || (f.tipo === "acesso" && !P.lte)) g.tFalha = g.tFalha ?? t;
+    if (f.tipo === "acesso"){ g.acesso = false; logMsg(`${g.id}: Wi-Fi caiu`, P.lte ? "LTE de reserva assume o encaminhamento" : "sem LTE: o gateway recebe mas não encaminha"); }
+    if (f.tipo === "energia"){ g.energia = false; logMsg(`${g.id}: falta de energia no prédio`, g.nobreak ? "nobreak mantém o gateway" : "gateway desligado"); }
+    if (f.tipo === "nobreak"){ g.nobreak = false; logMsg(`${g.id}: nobreak esgotado`, "gateway desligado"); } }
+  // nós
+  for (const n of S.nodes){
+    if (!n.vivo) continue;
+    n.q += (+P.Isono / 1000) * dt / 3600;                    // sono profundo
+    const R = S.rios[n.rio];
+    // pluviômetro de báscula (0,2 mm), janela móvel de 60 min em blocos de 1 min
+    const bi = Math.floor(t / 60) % 60; if (bi !== n.binIdx){ n.bins[bi] = 0; n.binIdx = bi; }
+    const lam = chuvaNo(n, t) / 3600 / 0.2;
+    if (rnd() < lam){ n.bins[bi] += 0.2; n.q += 0.0006; n.Pac = (n.Pac || 0) + 0.2; }
+    if (t % 10 === 0){ let s = 0; for (let k = 0; k < 60; k++) s += n.bins[k]; n.P1h = s; }
+    // contatos reed com histerese e filtro de persistência
+    const h = nivel(n, t);
+    for (let c = 0; c < 3; c++){
+      const raw = n.contRaw[c] ? (h >= n.th[c] - +P.histReed ? 1 : 0) : (h >= n.th[c] ? 1 : 0);
+      if (raw !== n.contRaw[c]){ n.contRaw[c] = raw; n.contDesde[c] = t; }
+      if (raw !== n.cont[c] && t - n.contDesde[c] >= +P.pers){
+        n.cont[c] = raw;
+        if (raw){ n.tCross[c] = t; if (c > 0 && n.tCross[c - 1] !== null){ n.vk = (n.th[c] - n.th[c - 1]) / (t - n.tCross[c - 1]); n.tPrev = c < 2 ? t + (n.th[c + 1] - n.th[c]) / n.vk : null; } }
+      }
+    }
+    // máquina de estados com histerese, Eq. (2)
+    const a = aEstrela(n), A0 = n.A;
+    if (a > n.A){ n.A = a; n.abaixoDesde = null; }
+    else if (a < n.A){ if (n.abaixoDesde === null) n.abaixoDesde = t; if (t - n.abaixoDesde >= +P.Th * 60){ n.A -= 1; n.abaixoDesde = t; } }
+    else n.abaixoDesde = null;
+    if (n.A !== A0) n.mud = {A: n.A, t};
+    // política de transmissão
+    if (P.politica === "adaptativa"){
+      if (n.A !== A0 && n.txAt === null) n.txAt = t + U(0, Jde(n.sf));
+      if (n.txAt === null && t >= n.prox) n.txAt = t + U(0, 5);
+    } else if (n.txAt === null && t >= n.prox) n.txAt = t;
+    if (n.txAt !== null && t >= n.txAt){ transmitir(n, t); n.txAt = null; n.prox = t + (P.politica === "adaptativa" ? T_TX[n.A] : +P.Tfixo) * 60; }
+  }
+  // fim dos quadros no ar → recepção por gateway
+  for (const p of S.ar) if (!p.fim && t >= p.t1) resolver(p);
+  S.ar = S.ar.filter(p => !p.fim || t - p.t1 < 5);
+  // entregas na central (após encaminhamento)
+  S.entregas.sort((a, b) => a.t - b.t);
+  while (S.entregas.length && S.entregas[0].t <= t) receber(S.entregas.shift());
+  // histórico municipal (estados na central) a cada minuto
+  if (t % 60 === 0){ const c = [0, 0, 0, 0, 0]; S.srv.forEach(s => { c[s.A === null ? 4 : s.A]++; });
+    const rm = S.nodes.reduce((a, n) => a + chuvaNo(n, t), 0) / S.nodes.length, pm = nivelMunicipal(t);
+    if (pm.a !== S.pm.a){ logMsg(`Nível municipal: ${NOMES_PM[pm.a]}`, `PMGRD 2026 (proposta) com chuva observada média de ${fmt(pm.p24, 0)} mm e maré de ${fmt(pm.m, 2)} m SIRGAS`);
+      if (pm.a > S.pm.max){ S.pm.max = pm.a; S.pm.tPrim[pm.a] = t; } }
+    S.pm.a = pm.a; S.hist.push({t, c, rm, pm: pm.a, mare: pm.m, p24: pm.p24}); }
+  // estatísticas dos gateways a cada 30 s (ChirpStack); a central marca "sem resposta" após 3 períodos sem estatística
+  if (t % 30 === 0) S.gws.forEach(g => {
+    const vivo = g.energia || g.nobreak, rota = g.acesso || P.lte;
+    if (vivo && rota){ g.ultStat = t;
+      if (g.semResp){ g.semResp = false; logMsg(`${g.id}: gateway voltou a responder`, g.acesso ? "" : "por LTE"); }
+      if (!g.acesso && !g.avisoLTE){ g.avisoLTE = true; logMsg(`${g.id}: operando por LTE`, "estatísticas chegam pela rede celular: Wi-Fi municipal fora"); }
+      if (g.acesso) g.avisoLTE = false; }
+    else if (!g.semResp && t - g.ultStat >= 90){ g.semResp = true; g.tDet = t;
+      logMsg(`${g.id}: gateway sem resposta`, `sem estatísticas há ${fmt((t - g.ultStat) / 60, 1)} min: provável falta de energia (sem nobreak ou nobreak esgotado) ou perda de Wi-Fi e LTE`); } });
+  // vigilância de silêncio
+  if (t % 30 === 0) S.srv.forEach((s, i) => { if (s.ult === null || s.silencio) return;
+    const lim = 2 * T_TX[s.A || 0] * 60 + 120; if (t - s.ult > lim){ s.silencio = true; logMsg(`${S.nodes[i].nome}: estação silenciosa`, `sem uplink há ${fmt((t - s.ult) / 60, 0)} min (limite 2 × T_tx + 2 min)`); } });
+}
+
+function transmitir(n, t){
+  const sf = n.sf, toa = toaMs(sf) / 1000, ch = Math.floor(rnd() * S.C);
+  const pr = S.gws.map((g, k) => {
+    const X = P.sombra === "H3" ? gauss() * +P.sigma : n.somb[k] + gauss() * 2;
+    return RADIO.Ptx + RADIO.Gn + RADIO.Gg - RADIO.Lc - perda(n, g) - X;
+  });
+  n.fcnt++; n.txTot++; if (n.A >= 1){ n.txEvt++; S.stats.txEvt++; } S.stats.tx++;
+  n.q += qTx(sf, P.espera);
+  const pk = {n: n.i, fcnt: n.fcnt, t0: t, t1: t + toa, ch, sf, pr, A: n.A, cont: n.cont.slice(), bat: 4.15 - 0.6 * n.q / 2800, fim: false, rx: [], col: false, entregue: false, tMud: (n.mud && n.mud.A === n.A) ? n.mud.t : null};
+  S.ar.push(pk); S.historico.push(pk);
+}
+
+function resolver(p){
+  p.fim = true;
+  S.gws.forEach((g, k) => {
+    const ligado = g.energia || g.nobreak;
+    if (!ligado || p.pr[k] < SENS[p.sf]) return;
+    // limite de demoduladores: o quadro só é recebido se havia um caminho livre quando o preâmbulo chegou
+    if (+P.demod > 0){ let ocup = 0;
+      for (const o of S.ar) if (o !== p && o.t0 <= p.t0 && o.t1 > p.t0 && o.pr[k] >= SENS[o.sf]) ocup++;
+      if (ocup >= +P.demod){ g.semDemod = (g.semDemod || 0) + 1; S.stats.semDemod = (S.stats.semDemod || 0) + 1; return; } }
+    let colidiu = false;
+    const modo = P.captura ? "captura" : P.colisao;
+    if (modo === "goursaud"){                       // energia de interferência por SF, como no módulo lorawan do ns-3
+      const Ep = 10 ** (p.pr[k] / 10) * (p.t1 - p.t0), Ei = {};
+      for (const o of S.ar){ if (o === p || o.ch !== p.ch) continue;
+        const ov = Math.min(o.t1, p.t1) - Math.max(o.t0, p.t0); if (ov > 0) Ei[o.sf] = (Ei[o.sf] || 0) + 10 ** (o.pr[k] / 10) * ov; }
+      for (const sf in Ei) if (10 * Math.log10(Ep / Ei[sf]) < SIR_MIN[p.sf - 7][sf - 7]){ colidiu = true; break; }
+    } else for (const o of S.ar){ if (o === p || o.ch !== p.ch || o.sf !== p.sf) continue;
+      if (o.t0 < p.t1 && p.t0 < o.t1 && o.pr[k] >= SENS[p.sf] - 6){ if (!(modo === "captura" && p.pr[k] >= o.pr[k] + 6)){ colidiu = true; break; } } }
+    if (colidiu){ p.col = true; g.colis++; S.stats.colis++; return; }
+    g.rx++;
+    if (g.acesso){ S.entregas.push({t: p.t1 + 0.3 + rnd() * 0.3, p, gw: g.id, rssi: p.pr[k]}); p.rx.push(g.id); }
+    else if (P.lte){ S.entregas.push({t: p.t1 + 0.9 + rnd() * 0.8, p, gw: g.id, rssi: p.pr[k]}); g.encLTE++; p.rx.push(g.id); }
+    else { g.semAcesso++; S.stats.semAcesso++; }
+  });
+  if (!p.rx.length) S.stats.perd++;
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) S.anim.push({p, ate: performance.now() + 1200});
+}
+
+function receber(e){
+  const p = e.p, n = S.nodes[p.n], s = S.srv[p.n];
+  if (p.fcnt <= s.ultFcnt){ if (!s.gws.includes(e.gw)) s.gws.push(e.gw); S.stats.dup++; return; }   // deduplicação no servidor de rede
+  s.ultFcnt = p.fcnt; p.entregue = true; if (p.A >= 1){ S.stats.entEvt++; if (!n.foraCob) S.entEvtCob = (S.entEvtCob || 0) + 1; }
+  s.ult = e.t; s.gws = [e.gw]; s.rssi = e.rssi; s.snr = e.rssi - RADIO.noise; s.bat = p.bat;
+  if (s.silencio){ s.silencio = false; logMsg(`${n.nome}: voltou a transmitir`, ""); }
+  if (s.A !== p.A){
+    if (p.tMud !== null) S.lat.push(e.t - p.tMud);
+    const ant = s.A; s.A = p.A;
+    if (ant !== null || p.A > 0) registrarAlerta(n, p.A, p.rx);
+    if (p.A === 3 && s.tA3 === null){
+      s.tA3 = e.t;
+      const jus = S.nodes.find(m => m.rio === n.rio && m.j === n.j + 1);
+      if (jus){ S.srv[jus.i].preAlerta = e.t;
+        logMsg(`Pré-alerta de rede: trecho ${jus.nome}`, `${n.nome} em Alerta Máximo a montante`);
+        S.pares.push({de: n.i, para: jus.i, tAlerta: e.t}); }
+    }
+  }
+  // downlink Classe A: configuração pendente sai na janela RX1 deste uplink
+  if (n.dl){ n.th = n.dl.slice(); n.dl = null; logMsg(`${n.nome}: configuração aplicada por downlink`, `limiares ${n.th.map(x => fmt(x, 2)).join(" / ")} m`); }
+}
+
+/* ============================================================ indicadores */
+function antecipacoes(){
+  return S.pares.map(pp => { const jus = S.nodes[pp.para]; const tc = jus.tVerd[2]; return tc === null ? null : (tc - pp.tAlerta) / 60; }).filter(x => x !== null);
+}
+/* para cada par montante→jusante em que as duas estações atingem Alerta Máximo, a antecipação é o tempo entre a chegada à central
+   do Alerta Máximo da montante e a chegada física da jusante ao 3.º contato; se a central nunca recebe o da montante, o pré-alerta é perdido */
+function preAlertas(){
+  const out = {n: 0, ok20: 0, perdidos: 0, leads: []};
+  S.rios.forEach(R => { const ns = S.nodes.filter(m => m.rio === R.id && m.j < 1000).sort((a, b) => a.j - b.j);
+    for (let i = 0; i + 1 < ns.length; i++){ const up = ns[i], dn = ns[i + 1];
+      if (up.tVerd[2] === null || dn.tVerd[2] === null || dn.tVerd[2] > S.t) continue;
+      out.n++; const tA = S.srv[up.i].tA3;
+      if (tA === null || tA > dn.tVerd[2]){ out.perdidos++; out.leads.push(null); continue; }
+      const L = (dn.tVerd[2] - tA) / 60; out.leads.push(L); if (L >= 20) out.ok20++; } });
+  return out;
+}
+const mediana = v => { const a = [...v].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+function kpis(){
+  const st = S.stats, der = st.txEvt ? st.entEvt / st.txEvt : NaN, ant = antecipacoes(), pa = preAlertas();
+  const okAnt = ant.filter(x => x >= 20).length, sil = S.srv.filter(s => s.silencio).length;
+  const alertas = S.logA.filter(l => l.h).length, qmed = S.nodes.reduce((a, n) => a + n.q, 0) / S.nodes.length;
+  const box = [
+    ["Alertas na central", alertas, S.lat.length ? `latência nó→central: mediana ${fmt(mediana(S.lat), 0)} s · máx. ${fmt(Math.max(...S.lat), 0)} s` : "mudanças de nível registradas", ""],
+    ["Entrega em evento", st.txEvt ? fmt(100 * der, 1) + " %" : "—", `${st.entEvt} de ${st.txEvt} quadros com A ≥ 1 · meta > 95 %`, st.txEvt ? (der >= 0.95 ? "ok" : "bad") : ""],
+    ["Pré-alertas a jusante", pa.n ? `${pa.ok20}/${pa.n}` : "—", pa.n ? `trechos com ≥ 20 min · ${pa.perdidos} não entregues · pior entregue: ${ant.length ? fmt(Math.min(...ant), 0) + " min" : "—"}` : "aguardando Alerta Máximo", pa.n ? (pa.ok20 === pa.n ? "ok" : "bad") : ""],
+    ["Colisões", st.colis, `quadro×gateway · perdidos em todos: ${st.perd}`, ""],
+    ["Estações silenciosas", sil, `reservas disponíveis: ${S.reservas}`, sil ? "bad" : ""],
+    ["Carga média por nó", fmt(qmed, 2) + " mAh", `desde 00:00 · ${st.tx} uplinks · ${st.dup} cópias descartadas`, ""]
+  ];
+  $("#kpis").innerHTML = box.map(([k, v, d, c]) => `<div class="kpi ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+  $("#kpinote").textContent = `política ${P.politica}${P.politica === "fixa" ? " " + P.Tfixo + " min" : ""} · C = ${S.C}`;
+}
+
+/* ============================================================ tabelas */
+const pill = A => A === null || A === undefined ? `<span class="pill off">—</span>` : `<span class="pill a${A}">${NOMES[A]}</span>`;
+function tabEst(){
+  const hdr = `<thead><tr><th>Est.</th><th>No nó</th><th>Na central</th><th>Nível (m)</th><th>SF</th><th>Gateways</th><th class="num">RSSI</th><th class="num">Último</th><th class="num">mAh</th><th class="num">Autonomia</th><th>Situação</th></tr></thead>`;
+  const rows = S.nodes.map(n => { const s = S.srv[n.i], h = Math.max(0, nivel(n, S.t));
+    const sit = !n.vivo ? `<span class="tag bad">sem bateria</span>` : s.silencio ? `<span class="tag bad">silenciosa</span>` : n.foraCob ? `<span class="tag bad">P &lt; 0,95</span>` : s.preAlerta ? `<span class="tag">pré-alerta de rede</span>` : n.reserva ? `<span class="tag ok">reserva</span>` : "";
+    const v = vida(10, 0.01, +P.Isono / 1000, P.espera, n.sf);
+    return `<tr data-i="${n.i}" class="${n.i === S.sel ? "sel" : ""}"><td class="mono">${n.nome}</td><td>${n.vivo ? pill(n.A) : pill(null)}</td><td>${pill(s.A)}</td><td class="num">${fmt(h, 2)}</td><td class="mono">SF${n.sf}</td><td class="mono">${s.gws.join(" ") || "—"}</td><td class="num">${s.rssi === null ? "—" : fmt(s.rssi, 0)}</td><td class="num">${s.ult === null ? "—" : hhmm(s.ult)}</td><td class="num">${fmt(n.q, 2)}</td><td class="num">${fmt(v, 1)} a</td><td>${sit}</td></tr>`; }).join("");
+  $("#tbEst").innerHTML = hdr + "<tbody>" + rows + "</tbody>";
+}
+function tabGw(){
+  const hdr = `<thead><tr><th>Gateway</th><th>Modelo · local</th><th>Energia</th><th>Nobreak</th><th>Acesso</th><th class="num">Recebidos</th><th class="num">Via LTE</th><th class="num">Colisões</th><th class="num">Sem acesso</th><th>Na central</th></tr></thead>`;
+  const rows = S.gws.map((g, k) => `<tr><td class="mono">${g.id}</td><td>${g.modelo} · ${g.nome}<br><span class="note">${usaITM() && g.site ? `ITM · antena ${JITM.hb[g.site]} m · ${S.nodes.filter(n => n.pcov[k] >= 0.95).length} estações com P ≥ 0,95 · ` : ""}antena ${g.hb} m, ${ganhoGw(g)} dBi · ${!g.central && +P.penBorda ? `entrada no prédio ${fmt(+P.penBorda, 1)} dB · ` : ""}r95 SF7/9 (Hata): ${fmt(r95(7, g.hb, P.amb === "misto" ? "suburbano" : P.amb, +P.sigma, g.central ? 0 : +P.penBorda), 1)}/${fmt(r95(9, g.hb, P.amb === "misto" ? "suburbano" : P.amb, +P.sigma, g.central ? 0 : +P.penBorda), 1)} km</span></td>
+    <td><button class="btn small ${g.energia ? "" : "danger"}" data-g="${k}" data-a="energia" type="button">${g.energia ? "Rede" : "Sem energia"}</button></td>
+    <td><button class="btn small" data-g="${k}" data-a="nobreak" type="button">${g.nobreak ? "Sim" : "Não"}</button></td>
+    <td><button class="btn small ${g.acesso ? "" : "danger"}" data-g="${k}" data-a="acesso" type="button">${g.acesso ? (g.central ? "Ethernet" : "Wi-Fi municipal") : (P.lte ? "LTE (reserva)" : "Fora")}</button></td>
+    <td class="num">${g.rx}</td><td class="num">${g.encLTE}</td><td class="num">${g.colis}</td><td class="num">${g.semAcesso}</td><td>${g.semResp ? `<span class="tag bad">sem resposta desde ${hhmm(g.tDet)}</span>` : (!g.acesso && P.lte ? `<span class="tag">via LTE</span>` : `<span class="tag ok">ok</span>`)}</td></tr>`).join("");
+  $("#tbGw").innerHTML = hdr + "<tbody>" + rows + "</tbody>";
+}
+function logView(){
+  $("#log").innerHTML = S.logA.slice(0, 200).map(l => `<div><b>${hhmmss(l.t)}</b> · ${l.tit}<br>${l.h ? `<span class="h">${l.txt}</span><br>h = ${l.h}` : `<span class="h">${l.txt}</span>`}</div>`).join("");
+}
+let selDesenhado = -1;
+function detalhe(full){
+  const n = S.nodes[S.sel], s = S.srv[n.i], R = S.rios[n.rio];
+  const gwl = S.gws.map((g, k) => `${g.id} ${fmt(100 * n.pcov[k], 0)}%`).filter((x, k) => n.pcov[k] >= 0.5).join(" · ") || "nenhum ≥ 50 %";
+  const pend = n.dl ? `<span class="tag">aguardando uplink</span>` : "";
+  $("#selDyn").innerHTML = `
+    <div><b>Estação</b>${n.nome} · ${R.nome}${n.longo ? " · " + n.longo : ", posição " + (n.j + 1) + " de 5"}</div>
+    <div><b>Dispositivo</b><span class="mono">${n.dev}</span>${n.reserva ? " (reserva)" : ""}</div>
+    <div><b>Calibração do dispositivo</b><span class="mono">a = ${n.cal.a.toFixed(4)} · b = ${n.cal.b.toFixed(4)}</span></div>
+    <div><b>Cotas da estação</b><span class="mono">${n.th.map(x => fmt(x, 2)).join(" / ")} m</span> ${pend}</div>
+    <div><b>SF · J · T<sub>ar</sub></b><span class="mono">SF${n.sf} · ${Jde(n.sf)} s · ${fmt(toaMs(n.sf), 1)} ms</span></div>
+    <div><b>P de cobertura por gateway</b>${gwl}</div>
+    <div><b>Taxa v<sub>k</sub> · previsão</b>${n.vk ? fmt(n.vk * 3600, 2) + " m/h" : "—"}${n.tPrev ? " · próximo contato " + hhmm(n.tPrev) : ""}</div>
+    <div><b>Pluviômetro, 1 h</b>${fmt(n.P1h, 1)} mm</div>
+    <div><b>Uplinks</b>${n.txTot} · ${n.txEvt} em evento</div>`;
+  if (!full && selDesenhado === S.sel) return;
+  selDesenhado = S.sel;
+  $("#selForm").innerHTML = `
+    <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:end">
+      <div><label class="lbl" for="dl0">Novas cotas (m)</label><input id="dl0" type="number" step="0.05" value="${n.th[0]}" style="width:70px"> <input id="dl1" type="number" step="0.05" value="${n.th[1]}" style="width:70px" aria-label="Cota de Alerta"> <input id="dl2" type="number" step="0.05" value="${n.th[2]}" style="width:70px" aria-label="Cota de Alerta Máximo"></div>
+      <button class="btn small" id="bDl" type="button">Enviar por downlink</button>
+      <button class="btn small danger" id="bBat" type="button">Simular bateria esgotada</button>
+      <button class="btn small" id="bRes" type="button">Trocar por reserva</button>
+    </div>`;
+  $("#bDl").onclick = () => { n.dl = [+$("#dl0").value, +$("#dl1").value, +$("#dl2").value].sort((a, b) => a - b); logMsg(`${n.nome}: downlink enfileirado`, "entra em vigor na janela RX1 do próximo uplink (até " + T_TX[n.A] + " min)"); render(true); };
+  $("#bBat").onclick = () => { if (!n.vivo) return; n.vivo = false; n.txAt = null; logMsg(`${n.nome}: bateria esgotada (falha simulada)`, "a central detecta pelo silêncio"); render(true); };
+  $("#bRes").onclick = () => { if (S.reservas <= 0) return; S.reservas--; n.vivo = true; n.reserva = true; n.q = 0; n.fcnt = 0; S.srv[n.i].ultFcnt = -1;
+    n.dev = "70B3D57ED00" + (2000 + 25 - S.reservas).toString(16).toUpperCase(); n.cal = {a: 1 + gauss() * 0.004, b: gauss() * 0.003};
+    n.prox = S.t + 5; logMsg(`${n.nome}: troca por reserva`, `novo dispositivo ${n.dev}; calibração segue o dispositivo, cotas ficam com a estação`); render(true); };
+}
+
+/* ============================================================ situação do município */
+function tabMuni(){
+  const linhas = S.rios.map(R => { const ns = S.nodes.filter(n => n.rio === R.id); if (!ns.length) return null;
+    const c = [0, 0, 0, 0, 0]; ns.forEach(n => { const a = S.srv[n.i].A; c[a === null ? 4 : a]++; });
+    const p1 = Math.max(...ns.map(n => n.P1h)), pac = ns.reduce((s, n) => s + (n.Pac || 0), 0) / ns.length, hmx = Math.max(...ns.map(n => Math.max(0, nivel(n, S.t))));
+    const amax = Math.max(-1, ...ns.map(n => S.srv[n.i].A === null ? -1 : S.srv[n.i].A));
+    return {R, ns, c, p1, pac, hmx, amax, pop: POP_B[R.sigla]}; }).filter(Boolean);
+  const tot = {c: [0, 0, 0, 0, 0], p1: 0, pac: 0, hmx: 0, amax: -1, n: 0};
+  linhas.forEach(l => { l.c.forEach((v, i) => tot.c[i] += v); tot.p1 = Math.max(tot.p1, l.p1); tot.pac += l.pac * l.ns.length; tot.n += l.ns.length; tot.hmx = Math.max(tot.hmx, l.hmx); tot.amax = Math.max(tot.amax, l.amax); });
+  tot.pac /= Math.max(1, tot.n);
+  tot.pop = linhas.filter(l => l.amax >= 2 && l.pop).reduce((s, l) => s + l.pop, 0);
+  const cnt = c => `<span class="cnt"><span class="c0">${c[0]}</span><span class="c1">${c[1]}</span><span class="c2">${c[2]}</span><span class="c3">${c[3]}</span>${c[4] ? `<span class="cn">${c[4]}</span>` : ""}</span>`;
+  const linha = (nome, l, extra) => `<tr ${extra || ""}><td>${nome}</td><td class="num">${l.ns ? l.ns.length : tot.n}</td><td class="num">${fmt(l.p1, 1)}</td><td class="num">${fmt(l.pac, 0)}</td><td class="num">${fmt(l.hmx, 2)}</td><td class="num">${l.pop ? Math.round(l.pop / 1000) + " mil" : (l === tot ? (tot.pop ? Math.round(tot.pop / 1000) + " mil*" : "0*") : "n.d.")}</td><td>${cnt(l.c)}</td><td>${l.amax < 0 ? pill(null) : pill(l.amax)}</td></tr>`;
+  $("#tbMuni").innerHTML = `<thead><tr><th>Bacia</th><th class="num">Est.</th><th class="num">Chuva 1 h (mm)</th><th class="num">Acum. (mm)</th><th class="num">Nível (m)</th><th class="num">Pop.</th><th>Na central</th><th>Situação</th></tr></thead><tbody>` +
+    linhas.map(l => linha(l.R.nome, l, `data-r="${l.R.id}"`)).join("") + linha("Município", tot, 'class="tot"') + "</tbody>";
+  { const pm = nivelMunicipal(S.t);
+    $("#pmgrd").innerHTML = `Nível municipal (proposta do PMGRD 2026, com chuva observada em vez de prevista): <b>${NOMES_PM[pm.a]}</b> · chuva média acumulada ${fmt(pm.p24, 0)} mm · maré no Iate Clube ${fmt(pm.m, 2)} m SIRGAS (leitura do marégrafo ${fmt(pm.m + 0.954, 2)} m) · limiares ${P.limiares === "oficiais" ? "oficiais" : "genéricos"} nos nós`; }
+  $("#muninote").textContent = P.geo === "joinville" && P.hidro === "chuva" ? ({completa: "chuva em todo o município", setor: "chuva setorizada: " + P.setor, celula: "célula convectiva móvel", real: "série observada: " + (SERIES[P.serieReal] || {}).nome})[P.chuvaCen] + (P.chuvaCen === "real" ? "" : ` · TR ${P.TR} anos · ${P.durChuva} min`) : "hidrograma sintético por bacia (modo do artigo)";
+}
+function desenharMuni(){
+  const c = $("#muniChart"); const [x, W, H] = setupCanvas(c); const hor = S.hor;
+  const L = 34, Rt = 10, T = 8, B = 24, Hr = 46, gap = 14, y0 = T + Hr + gap, Hc = H - y0 - B;
+  const X = t => L + (W - L - Rt) * t / hor, Yc = v => y0 + Hc * (1 - v / 25);
+  x.fillStyle = tok("--panel"); x.fillRect(0, 0, W, H);
+  x.font = "10px " + tok("--f-mono"); x.fillStyle = tok("--muted");
+  // faixa de chuva média
+  const rmx = Math.max(10, ...S.hist.map(h => h.rm)); x.fillText("chuva", 2, T + 10); x.fillText(fmt(rmx, 0) + " mm/h", 2, T + 22);
+  x.fillStyle = tok("--map-river"); S.hist.forEach(h => { const hh = Hr * h.rm / rmx; x.fillRect(X(h.t) - 1, T + Hr - hh, Math.max(1.5, (W - L - Rt) * 60 / hor), hh); });
+  x.strokeStyle = tok("--line"); x.beginPath(); x.moveTo(L, T + Hr); x.lineTo(W - Rt, T + Hr); x.stroke();
+  // estações por nível (empilhado)
+  for (let v = 0; v <= 25; v += 5){ x.strokeStyle = tok("--line"); x.beginPath(); x.moveTo(L, Yc(v)); x.lineTo(W - Rt, Yc(v)); x.stroke(); x.fillStyle = tok("--muted"); x.fillText(String(v), 6, Yc(v) + 3); }
+  const ordem = [4, 0, 1, 2, 3], cores = {4: "--muted", 0: "--a0", 1: "--a1", 2: "--a2", 3: "--a3"};
+  if (S.hist.length > 1){
+    let base = S.hist.map(() => 0);
+    ordem.forEach(k => { const topo = S.hist.map((h, i) => base[i] + h.c[k]);
+      x.beginPath(); S.hist.forEach((h, i) => { i ? x.lineTo(X(h.t), Yc(topo[i])) : x.moveTo(X(h.t), Yc(topo[i])); });
+      for (let i = S.hist.length - 1; i >= 0; i--) x.lineTo(X(S.hist[i].t), Yc(base[i]));
+      x.closePath(); x.fillStyle = tok(cores[k]); x.globalAlpha = k === 4 ? 0.35 : 0.85; x.fill(); x.globalAlpha = 1; base = topo; });
+  }
+  for (let hh = 0; hh <= hor / 3600; hh += 2){ x.fillStyle = tok("--muted"); x.fillText(String(hh).padStart(2, "0") + "h", X(hh * 3600) - 10, H - 6); }
+  x.strokeStyle = tok("--ink"); x.beginPath(); x.moveTo(X(S.t), T); x.lineTo(X(S.t), H - B); x.stroke();
+  x.fillStyle = tok("--muted"); x.fillText("estações por nível na central", L, y0 - 3);
+}
+
+/* ============================================================ desenho */
+function setupCanvas(c){ const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)){ c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); return [x, r.width, r.height]; }
+let mapT = null;
+function desenharMapa(){
+  const c = $("#map"); const [x, W, H] = setupCanvas(c); const Rb = +P.Rb;
+  const real = P.geo === "joinville";
+  let cx0 = 0, cy0 = 0, E = Rb + 2.4;
+  if (real){ const xs = [...S.nodes.map(n => n.x), ...S.gws.map(g => g.x)], ys = [...S.nodes.map(n => n.y), ...S.gws.map(g => g.y)];
+    cx0 = (Math.min(...xs) + Math.max(...xs)) / 2; cy0 = (Math.min(...ys) + Math.max(...ys)) / 2;
+    E = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 2.2; }
+  const sc = Math.min(W, H) / (2 * E);
+  const X = v => W / 2 + (v - cx0) * sc, Y = v => H / 2 - (v - cy0) * sc; mapT = {X, Y, sc};
+  x.fillStyle = tok("--map-land"); x.fillRect(0, 0, W, H);
+  if (real){
+    const anel = (p) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.closePath(); };
+    x.fillStyle = tok("--map-water"); JGEO.baia.forEach(r => { anel(r.p); x.fill(); });
+    x.strokeStyle = tok("--map-ring"); x.lineWidth = 1; JGEO.bacias.forEach(r => { anel(r.p); x.stroke(); });
+    x.fillStyle = tok("--map-river"); JGEO.rios.forEach(r => { anel(r.p); x.fill(); });
+    x.fillStyle = tok("--muted"); x.font = "600 11px " + tok("--f-display"); x.textAlign = "center";
+    [["CUBATÃO DO NORTE", -9, 16.5], ["PIRAÍ", -12.5, -4.5], ["CACHOEIRA", -1.6, 1.8], ["VERTENTE LESTE", 7.5, 11.8], ["VERTENTE SUL", 6.5, -7.2], ["BAÍA DA BABITONGA", 12.5, 4.5]]
+      .forEach(([s, a, b]) => x.fillText(s, X(a), Y(b))); x.textAlign = "left";
+  } else {
+  // relevo a oeste (Serra do Mar) e baía a leste
+  x.fillStyle = tok("--map-relief"); x.beginPath(); x.moveTo(0, 0); x.lineTo(X(-0.82 * E), 0); x.bezierCurveTo(X(-0.9 * E), H * 0.4, X(-0.75 * E), H * 0.6, X(-0.85 * E), H); x.lineTo(0, H); x.fill();
+  x.fillStyle = tok("--map-water"); x.beginPath(); x.moveTo(W, 0); x.lineTo(X(1.02 * Rb), 0); x.bezierCurveTo(X(0.92 * Rb), H * 0.35, X(1.12 * Rb), H * 0.62, X(0.98 * Rb), H); x.lineTo(W, H); x.fill();
+  x.fillStyle = tok("--muted"); x.font = "600 11px " + tok("--f-display");
+  x.save(); x.translate(X(-0.93 * E), H / 2); x.rotate(-Math.PI / 2); x.textAlign = "center"; x.fillText("SERRA DO MAR", 0, 0); x.restore();
+  x.textAlign = "right"; x.fillText("BAÍA DA BABITONGA", W - 8, 16); x.textAlign = "left";
+  }
+  // cobertura de 95 % (SF e ambiente da estação selecionada)
+  const sfSel = S.nodes[S.sel].sf, envSel = envDe(S.nodes[S.sel]);
+  if (usaITM()){ const ns = S.nodes[S.sel];
+    S.gws.forEach((g, k) => { const p = ns.pcov[k]; if (p < 0.05) return; x.beginPath(); x.moveTo(X(ns.x), Y(ns.y)); x.lineTo(X(g.x), Y(g.y));
+      x.setLineDash(p >= 0.95 ? [] : [4, 4]); x.strokeStyle = tok(g.central ? "--s2" : "--s1"); x.globalAlpha = 0.3 + 0.6 * p; x.lineWidth = p >= 0.95 ? 2 : 1; x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.lineWidth = 1; }); }
+  else S.gws.forEach(g => { const r = r95(sfSel, g.hb, envSel, +P.sigma, (g.central ? 0 : +P.penBorda) + RADIO.Gg - ganhoGw(g)); const on = (g.energia || g.nobreak);
+    x.beginPath(); x.arc(X(g.x), Y(g.y), r * sc, 0, 2 * Math.PI); x.fillStyle = tok(g.central ? "--s2" : "--s1"); x.globalAlpha = on ? 0.07 : 0.02; x.fill(); x.globalAlpha = 1;
+    x.setLineDash([4, 4]); x.strokeStyle = tok(g.central ? "--s2" : "--s1"); x.globalAlpha = on ? 0.7 : 0.25; x.lineWidth = 1; x.stroke(); x.setLineDash([]); x.globalAlpha = 1; });
+  // anel de referência
+  if (!real){ x.beginPath(); x.arc(X(0), Y(0), Rb * sc, 0, 2 * Math.PI); x.strokeStyle = tok("--map-ring"); x.setLineDash([2, 6]); x.stroke(); x.setLineDash([]); }
+  // rios
+  if (!real) S.rios.forEach(R => { x.beginPath(); for (let i = 0; i <= 40; i++){ const [a, b] = R.bez(i / 40); i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b)); }
+    x.strokeStyle = tok("--map-river"); x.lineWidth = 2.2; x.stroke(); x.lineWidth = 1;
+    const [a, b] = R.bez(0); x.fillStyle = tok("--muted"); x.font = "500 11px " + tok("--f-body"); x.textAlign = "right"; x.fillText(R.nome, X(a) - 4, Y(b) + 4); x.textAlign = "left"; });
+  // chuva atual (intensidade em mm/h) em cada estação e célula convectiva
+  S.nodes.forEach(n => { const i = chuvaNo(n, S.t); if (i < 0.5) return; x.beginPath(); x.arc(X(n.x), Y(n.y), Math.min(34, 6 + 0.45 * i), 0, 2 * Math.PI); x.fillStyle = tok("--map-river"); x.globalAlpha = 0.22; x.fill(); x.globalAlpha = 1; });
+  if (P.geo === "joinville" && P.hidro === "chuva" && P.chuvaCen === "celula"){ const n0 = S.nodes[0]; const k = Math.floor((S.t - n0.ti) / 300);
+    if (k >= 0 && k < n0.chuva.length){ const xs = S.nodes.map(n => n.x), r = +P.celR, cx = Math.min(...xs) - 3 * r + (+P.celV) * (k + 0.5) / 12;
+      x.beginPath(); x.arc(X(cx), Y(+P.celY), r * sc, 0, 2 * Math.PI); x.setLineDash([6, 4]); x.strokeStyle = tok("--map-river"); x.lineWidth = 1.5; x.stroke(); x.setLineDash([]); x.lineWidth = 1;
+      x.fillStyle = tok("--ink"); x.font = "600 10px " + tok("--f-body"); x.fillText("célula convectiva", X(cx) - 40, Y(+P.celY) - r * sc - 4); } }
+  // animação de uplinks
+  const agora = performance.now();
+  S.anim = S.anim.filter(a => a.ate > agora);
+  S.anim.forEach(a => { const n = S.nodes[a.p.n], f = (a.ate - agora) / 1200;
+    S.gws.forEach((g, k) => { const ok = a.p.rx.includes(g.id); if (!ok && !a.p.col) return; if (!ok && a.p.pr[k] < SENS[a.p.sf]) return;
+      x.beginPath(); x.moveTo(X(n.x), Y(n.y)); x.lineTo(X(g.x), Y(g.y)); x.strokeStyle = ok ? tok("--accent") : tok("--bad"); x.globalAlpha = 0.65 * f; x.setLineDash(ok ? [] : [3, 3]); x.lineWidth = 1.4; x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.lineWidth = 1; }); });
+  // gateways
+  S.gws.forEach(g => { const on = g.energia || g.nobreak, cx = X(g.x), cy = Y(g.y);
+    x.fillStyle = on ? tok(g.central ? "--s2" : "--s1") : tok("--muted"); x.strokeStyle = tok("--panel"); x.lineWidth = 1.5;
+    if (g.central){ const mast = x.strokeStyle; x.strokeStyle = on ? tok("--s2") : tok("--muted"); x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 7); x.lineTo(cx, cy - 15); x.moveTo(cx - 5, cy - 18); x.lineTo(cx, cy - 15); x.lineTo(cx + 5, cy - 18); x.stroke(); x.strokeStyle = mast; x.lineWidth = 1.5; }
+    x.beginPath(); if (g.central){ x.rect(cx - 7.5, cy - 7.5, 15, 15); }
+    else { x.moveTo(cx, cy - 9); x.lineTo(cx + 8, cy + 6); x.lineTo(cx - 8, cy + 6); }
+    x.closePath(); x.fill(); x.stroke(); x.lineWidth = 1;
+    x.fillStyle = tok("--ink"); x.font = "600 11px " + tok("--f-mono"); x.fillText(g.id, cx + 10, cy - 8);
+    if (real && !g.central){ x.fillStyle = tok("--muted"); x.font = "500 10px " + tok("--f-body"); x.fillText(g.nome, cx + 10, cy + 5); }
+    if (!g.acesso || !on){ x.fillStyle = tok("--bad"); x.font = "500 10px " + tok("--f-body"); x.fillText(!on ? "sem energia" : (P.lte ? "LTE" : "sem acesso"), cx + 10, cy + 6); } });
+  // estações: centro = nó, anel = central
+  S.nodes.forEach(n => { const s = S.srv[n.i], cx = X(n.x), cy = Y(n.y);
+    x.beginPath(); x.arc(cx, cy, 8.5, 0, 2 * Math.PI); x.fillStyle = s.A === null ? tok("--muted") : tok("--a" + s.A); x.fill();
+    x.beginPath(); x.arc(cx, cy, 5, 0, 2 * Math.PI); x.fillStyle = n.vivo ? tok("--a" + n.A) : tok("--panel"); x.fill(); x.strokeStyle = tok("--panel"); x.lineWidth = 1.5; x.stroke(); x.lineWidth = 1;
+    if (s.silencio || !n.vivo){ x.strokeStyle = tok("--bad"); x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 9, cy - 9); x.lineTo(cx + 9, cy + 9); x.stroke(); x.lineWidth = 1; }
+    if (n.i === S.sel){ x.beginPath(); x.arc(cx, cy, 12.5, 0, 2 * Math.PI); x.strokeStyle = tok("--ink"); x.lineWidth = 1.5; x.stroke(); x.lineWidth = 1; }
+    x.fillStyle = tok("--ink"); x.font = "500 10px " + tok("--f-mono"); x.fillText(n.nome, cx + 9, cy + 11); });
+  // escala
+  const esc = real ? 5 : 2;
+  x.strokeStyle = tok("--ink"); x.beginPath(); x.moveTo(12, H - 14); x.lineTo(12 + esc * sc, H - 14); x.stroke();
+  x.fillStyle = tok("--ink"); x.font = "500 10px " + tok("--f-body"); x.fillText(esc + " km" + (real ? " · SIRGAS 2000/UTM 22S, origem na Prefeitura" : ""), 12, H - 20);
+}
+function desenharHid(){
+  const c = $("#hyd"); const [x, W, H] = setupCanvas(c); const n0 = S.nodes[S.sel], R = S.rios[n0.rio];
+  const L = 40, Rt = 34, T = 10, B = 26, hor = S.hor;
+  const nosR = S.nodes.filter(m => m.rio === R.id); let pico = 0; nosR.forEach(m => { for (let t = 0; t <= hor; t += 300) pico = Math.max(pico, rioBase(m, t) + mareNo(m, t)); });
+  const ymax = Math.max(2.4, Math.ceil(pico * 1.1 / 0.6) * 0.6);
+  const X = t => L + (W - L - Rt) * t / hor, Y = h => T + (H - T - B) * (1 - h / ymax);
+  x.fillStyle = tok("--panel"); x.fillRect(0, 0, W, H);
+  x.strokeStyle = tok("--line"); x.fillStyle = tok("--muted"); x.font = "11px " + tok("--f-mono");
+  for (let h = 0; h <= ymax + 1e-9; h += 0.6){ x.beginPath(); x.moveTo(L, Y(h)); x.lineTo(W - Rt, Y(h)); x.stroke(); x.fillText(fmt(h, 1), 4, Y(h) + 4); }
+  for (let hh = 0; hh <= hor / 3600; hh += 2){ x.fillText(String(hh).padStart(2, "0") + "h", X(hh * 3600) - 10, H - 8); }
+  n0.th.forEach((th, c2) => { x.setLineDash([3, 4]); x.strokeStyle = tok("--a" + (c2 + 1)); x.beginPath(); x.moveTo(L, Y(th)); x.lineTo(W - Rt, Y(th)); x.stroke(); x.setLineDash([]); });
+  const nos = S.nodes.filter(m => m.rio === R.id), cores = ["--s1", "--s2", "--s3", "--s4", "--s5", "--ink", "--muted"];
+  nos.forEach((m, j) => { let tpk = 0, hpk = -1; x.beginPath(); for (let t = 0; t <= hor; t += 120){ const h = Math.max(0, rioBase(m, t) + mareNo(m, t)); if (h > hpk){ hpk = h; tpk = t; } t ? x.lineTo(X(t), Y(h)) : x.moveTo(X(t), Y(h)); }
+    x.strokeStyle = tok(cores[j % cores.length]); x.lineWidth = m.i === S.sel ? 2.4 : 1.4; x.globalAlpha = 0.95; x.stroke(); x.lineWidth = 1; x.globalAlpha = 1;
+    x.fillStyle = tok(cores[j % cores.length]); x.font = "600 10px " + tok("--f-mono"); x.fillText(m.nome, Math.min(X(tpk) + 4, W - Rt - 24), Y(hpk) - 4);
+    if (S.srv[m.i].tA3 !== null){ const tx = X(S.srv[m.i].tA3); x.fillStyle = tok("--a3"); x.beginPath(); x.moveTo(tx, Y(m.th[2]) - 8); x.lineTo(tx + 5, Y(m.th[2]) - 16); x.lineTo(tx - 5, Y(m.th[2]) - 16); x.fill(); } });
+  x.strokeStyle = tok("--ink"); x.beginPath(); x.moveTo(X(S.t), T); x.lineTo(X(S.t), H - B); x.stroke();
+  const ant = S.pares.filter(pp => S.nodes[pp.de].rio === R.id).map(pp => { const tc = S.nodes[pp.para].tVerd[2]; return tc === null ? null : `${S.nodes[pp.de].nome}→${S.nodes[pp.para].nome}: ${fmt((tc - pp.tAlerta) / 60, 0)} min`; }).filter(Boolean);
+  $("#hydnote").textContent = `${R.nome} · ▼ = Alerta Máximo recebido na central${ant.length ? " · antecipação " + ant.join(", ") : ""}`;
+}
+function desenharSpec(){
+  const c = $("#spec"); const [x, W, H] = setupCanvas(c); const C = S.C, jan = 1800, t1 = Math.max(S.t, jan), t0 = t1 - jan;
+  const L = 44, Rt = 8, T = 20, B = 26, rowH = (H - T - B) / C;
+  x.fillStyle = tok("--panel"); x.fillRect(0, 0, W, H);
+  x.font = "11px " + tok("--f-mono"); x.fillStyle = tok("--muted");
+  for (let ch = 0; ch < C; ch++){ const y = T + ch * rowH; x.strokeStyle = tok("--line"); x.beginPath(); x.moveTo(L, y + rowH); x.lineTo(W - Rt, y + rowH); x.stroke(); x.fillText("ch" + ch, 4, y + rowH / 2 + 4); }
+  for (let m = 0; m <= 30; m += 10){ const tt = t0 + m * 60; x.fillText(hhmm(tt), L + (W - L - Rt) * m / 30 - 16, H - 8); }
+  const cor = {7: "--s1", 8: "--s3", 9: "--s2", 10: "--s4", 11: "--s5", 12: "--s5"};
+  const lista = S.historico;
+  lista.forEach(p => { if (p.t1 < t0) return; const xa = L + (W - L - Rt) * (p.t0 - t0) / jan, w = Math.max(3, (W - L - Rt) * (p.t1 - p.t0) / jan), y = T + p.ch * rowH + rowH * 0.18, h = rowH * 0.64;
+    x.fillStyle = tok(cor[p.sf]); if (p.entregue){ x.fillRect(xa, y, w, h); } else { x.globalAlpha = 0.35; x.fillRect(xa, y, w, h); x.globalAlpha = 1; }
+    if (p.col){ x.strokeStyle = tok("--bad"); x.lineWidth = 1.5; x.strokeRect(xa - 1, y - 1, w + 2, h + 2); x.lineWidth = 1; } });
+  x.fillStyle = tok("--muted"); x.font = "10px " + tok("--f-body");
+  const leg = [[7, "SF7"], [8, "SF8"], [9, "SF9"], [10, "SF10"]]; let lx = W - Rt - 4 * 46;
+  leg.forEach(([sf, t]) => { x.fillStyle = tok(cor[sf]); x.fillRect(lx, 4, 8, 8); x.fillStyle = tok("--muted"); x.fillText(t, lx + 11, 12); lx += 46; });
+}
+
+/* ============================================================ vista 3D */
+/* Mesma informação do mapa 2D, em perspectiva: centro da estação = estado no nó, anel na base = estado na central,
+   discos = raio de 95 % (Hata) ou linhas = enlaces da estação selecionada (ITM), colunas azuis = chuva atual (mm/h),
+   arcos = uplinks recentes. Unidades em km; x = leste, z = −norte, y = altura. Alturas dos marcadores são simbólicas. */
+const V3 = {ok: typeof THREE !== "undefined" && typeof THREE.OrbitControls === "function", ativo: false, S: null, tema: "", geo: null};
+const EXAG = 3;                                                   // exagero vertical do relevo
+const ALT = {est: 0.45, borda: 0.8, central: 1.4};                // altura simbólica dos marcadores (km)
+const v3Cota = (x, y) => { const m = V3.morro; return m ? m.h * Math.exp(-0.5 * (((x - m.x) / m.sx) ** 2 + ((y - m.y) / m.sy) ** 2)) : 0; };
+const v3P = (x, y, h) => new THREE.Vector3(x, v3Cota(x, y) + h, -y);
+function v3Init(){
+  const el = $("#map3d"), r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+  r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.localClippingEnabled = true;
+  el.appendChild(r.domElement);
+  const cam = new THREE.PerspectiveCamera(38, 1, 0.3, 500), ctl = new THREE.OrbitControls(cam, r.domElement);
+  ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.48; ctl.minDistance = 1.5; ctl.maxDistance = 150;
+  Object.assign(V3, {el, r, cam, ctl, w: 0, h: 0});
+  let p0 = null;                                                  // clique sem arraste seleciona a estação mais próxima na tela
+  r.domElement.addEventListener("pointerdown", e => { p0 = [e.clientX, e.clientY]; });
+  r.domElement.addEventListener("pointerup", e => { if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 4) return;
+    const rc = r.domElement.getBoundingClientRect(); let best = -1, bd = 1e9;
+    S.nodes.forEach(n => { const p = V3.est[n.i].topo.clone().project(cam), d = Math.hypot((p.x + 1) / 2 * rc.width - (e.clientX - rc.left), (1 - p.y) / 2 * rc.height - (e.clientY - rc.top)); if (d < bd){ bd = d; best = n.i; } });
+    if (bd < 22){ S.sel = best; render(true); } });
+}
+function v3Liberar(o){ o.traverse(m => { if (m.geometry) m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach(t => { if (t){ if (t.map) t.map.dispose(); t.dispose(); } }); }); }
+/* rótulo em sprite de tamanho constante na tela (px); escala ajustada em v3Escalar */
+function v3Rotulo(txt, cor, px = 11, peso = 600, centro = [0, 0.5]){
+  const k = 3, c = document.createElement("canvas"), g = c.getContext("2d"), f = `${peso} ${px * k}px ${tok("--f-body")}`;
+  g.font = f; c.width = Math.ceil(g.measureText(txt).width) + 8 * k; c.height = Math.ceil(px * k * 1.5);
+  g.font = f; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 3 * k; g.strokeStyle = V3.cor.panel; g.strokeText(txt, 4 * k, c.height / 2);
+  g.fillStyle = cor; g.fillText(txt, 4 * k, c.height / 2);
+  const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, depthTest: false, transparent: true, sizeAttenuation: false}));
+  s.center.set(centro[0], centro[1]); s.renderOrder = 10; s.userData = {px: px * 1.5, asp: c.width / c.height}; V3.rotulos.push(s); return s;
+}
+function v3Escalar(){ const u = 2 * Math.tan(V3.cam.fov * Math.PI / 360) / Math.max(1, V3.h);
+  V3.rotulos.forEach(s => { const h = s.userData.px * u; s.scale.set(h * s.userData.asp, h, 1); }); }
+function v3Montar(){
+  if (V3.cena) v3Liberar(V3.cena);
+  const real = P.geo === "joinville", cena = new THREE.Scene(), cor = {};
+  ["--panel", "--ink", "--muted", "--line", "--accent", "--bad", "--map-land", "--map-relief", "--map-water", "--map-river", "--map-ring", "--s1", "--s2", "--a0", "--a1", "--a2", "--a3"].forEach(n => cor[n.slice(2).replace("map-", "m")] = tok(n));
+  Object.assign(V3, {cena, cor, rotulos: [], est: [], gw: []});
+  V3.r.setClearColor(cor.panel, 1);
+  // extensão: a mesma do mapa 2D
+  let cx0 = 0, cy0 = 0, E = +P.Rb + 2.4;
+  if (real){ const xs = [...S.nodes.map(n => n.x), ...S.gws.map(g => g.x)], ys = [...S.nodes.map(n => n.y), ...S.gws.map(g => g.y)];
+    cx0 = (Math.min(...xs) + Math.max(...xs)) / 2; cy0 = (Math.min(...ys) + Math.max(...ys)) / 2;
+    E = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 2.2; }
+  // Morro do Boa Vista: cota da Torre CELESC (JITM, 212 m), elipse alongada norte–sul; forma esquemática
+  const torre = real ? JGEO.candidatos.find(c => c.nome === "Torre CELESC") : null;
+  V3.morro = torre ? {x: torre.xy[0], y: torre.xy[1], h: (JITM.cota["Torre CELESC@30"] || 212) / 1000 * EXAG, sx: 0.7, sy: 1.4} : null;
+  const corte = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(cx0 - E)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), cx0 + E),
+                 new THREE.Plane(new THREE.Vector3(0, 0, 1), cy0 + E), new THREE.Plane(new THREE.Vector3(0, 0, -1), E - cy0)];
+  const lamb = (c, o) => new THREE.MeshLambertMaterial(Object.assign({color: c}, o || {}));
+  const add = (o, pai = cena) => { pai.add(o); return o; };
+  cena.add(new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 0.75));
+  const sol = new THREE.DirectionalLight(0xffffff, 0.3); sol.position.set(-6, 20, 10); cena.add(sol);
+  // terreno (bloco recortado na extensão do mapa)
+  const N = real ? 360 : 60, tg = new THREE.PlaneGeometry(2 * E, 2 * E, N, N); tg.rotateX(-Math.PI / 2); tg.translate(cx0, 0, -cy0);
+  const pa = tg.attributes.position; for (let i = 0; i < pa.count; i++) pa.setY(i, v3Cota(pa.getX(i), -pa.getZ(i)));
+  tg.computeVertexNormals(); add(new THREE.Mesh(tg, lamb(cor.mland)));
+  const base = add(new THREE.Mesh(new THREE.BoxGeometry(2 * E, 0.6, 2 * E), lamb(cor.mrelief))); base.position.set(cx0, -0.301, -cy0);
+  const poligono = (p, c, y, op) => { const sh = new THREE.Shape(p.map(([a, b]) => new THREE.Vector2(a, b))), g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
+    const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial(Object.assign({color: c, clippingPlanes: corte, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -y * 100}, op || {})))); m.position.y = y; return m; };
+  const linhaChao = (pts, c, dy = 0.03) => add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([a, b]) => v3P(a, b, dy))), new THREE.LineBasicMaterial({color: c, clippingPlanes: corte})));
+  if (real){
+    JGEO.baia.forEach(r => poligono(r.p, cor.mwater, 0.01));
+    JGEO.rios.forEach(r => poligono(r.p, cor.mriver, 0.02));
+    JGEO.bacias.forEach(r => linhaChao([...r.p, r.p[0]], cor.mring));
+    [["CUBATÃO DO NORTE", -9, 16.5], ["PIRAÍ", -12.5, -4.5], ["CACHOEIRA", -1.6, 1.8], ["VERTENTE LESTE", 7.5, 11.8], ["VERTENTE SUL", 6.5, -7.2], ["BAÍA DA BABITONGA", 12.5, 4.5]]
+      .forEach(([s, a, b]) => add(v3Rotulo(s, cor.muted, 10, 600, [0.5, 0.5])).position.copy(v3P(a, b, 0.05)));
+    if (V3.morro) add(v3Rotulo("Morro do Boa Vista", cor.muted, 10, 500, [0.5, 0])).position.copy(v3P(V3.morro.x, V3.morro.y, 0.12));
+  } else {
+    poligono([[1.02 * +P.Rb, cy0 - E], [cx0 + E, cy0 - E], [cx0 + E, cy0 + E], [1.02 * +P.Rb, cy0 + E]], cor.mwater, 0.01);
+    S.rios.forEach(R => { const pts = []; for (let i = 0; i <= 40; i++){ const [a, b] = R.bez(i / 40); pts.push(v3P(a, b, 0.03)); }
+      add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.05, 6), lamb(cor.mriver)));
+      const [a, b] = R.bez(0); add(v3Rotulo(R.nome, cor.muted, 10, 500, [1, 0.5])).position.copy(v3P(a - 0.2, b, 0.05)); });
+    const anel = []; for (let i = 0; i <= 96; i++){ const t = 2 * Math.PI * i / 96; anel.push([+P.Rb * Math.cos(t), +P.Rb * Math.sin(t)]); } linhaChao(anel, cor.mring);
+  }
+  // escala e norte, no canto sudoeste
+  const esc = real ? 5 : 2, ex = cx0 - E + 1, ey = cy0 - E + 1;
+  linhaChao([[ex, ey], [ex + esc, ey]], cor.ink, 0.06); add(v3Rotulo(esc + " km", cor.ink, 10, 500, [0, 0])).position.copy(v3P(ex, ey + 0.3, 0.06));
+  const seta = add(new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 3), lamb(cor.ink))); seta.rotation.x = -Math.PI / 2; seta.position.copy(v3P(ex, ey + 2.2, 0.2));
+  add(v3Rotulo("N", cor.ink, 12, 700, [0.5, 0])).position.copy(v3P(ex, ey + 3.0, 0.2));
+  // gateways: ■ central com mastro alto, ▲ borda
+  S.gws.forEach(g => { const grp = add(new THREE.Group()), h = g.central ? ALT.central : ALT.borda, m = lamb(g.central ? cor.s2 : cor.s1);
+    grp.position.copy(v3P(g.x, g.y, 0));
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.4), lamb(cor.mrelief)), grp).position.y = 0.06;
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, h, 10), lamb(cor.muted)), grp).position.y = h / 2;
+    const topo = add(new THREE.Mesh(g.central ? new THREE.BoxGeometry(0.3, 0.3, 0.3) : new THREE.ConeGeometry(0.24, 0.36, 3), m), grp); topo.position.y = h + (g.central ? 0.15 : 0.18);
+    if (g.central){ add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 6), lamb(cor.ink)), grp).position.y = h + 0.52; }
+    const ponta = new THREE.Vector3(0, h + (g.central ? 0.75 : 0.4), 0).add(grp.position);
+    const nome = add(v3Rotulo(real && !g.central ? `${g.id} · ${g.nome}` : g.id, cor.ink, 11, 600, [0, 0.5])); nome.position.copy(ponta).add(new THREE.Vector3(0.25, 0, 0));
+    const aviso = add(v3Rotulo(" ", cor.bad, 10, 500, [0, 1.6])); aviso.position.copy(nome.position);
+    // cobertura: disco de r95 (Hata) e linhas até a estação selecionada (ITM)
+    const disco = add(new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: g.central ? cor.s2 : cor.s1, transparent: true, depthWrite: false, clippingPlanes: corte})));
+    disco.position.set(g.x, 0.05, -g.y);
+    const cpts = []; for (let i = 0; i <= 96; i++){ const t = 2 * Math.PI * i / 96; cpts.push(new THREE.Vector3(Math.cos(t), 0, Math.sin(t))); }
+    const borda = add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cpts), new THREE.LineDashedMaterial({color: g.central ? cor.s2 : cor.s1, dashSize: 0.04, gapSize: 0.04, transparent: true, clippingPlanes: corte})));
+    borda.computeLineDistances(); borda.position.copy(disco.position);
+    const enl = [false, true].map(tr => { const l = add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      tr ? new THREE.LineDashedMaterial({color: g.central ? cor.s2 : cor.s1, dashSize: 0.25, gapSize: 0.2, transparent: true}) : new THREE.LineBasicMaterial({color: g.central ? cor.s2 : cor.s1, transparent: true}))); l.frustumCulled = false; return l; });
+    V3.gw.push({g, topo, m, ponta, aviso, avisoTxt: " ", disco, borda, enl}); });
+  // estações: haste, esfera = estado no nó, anel = estado na central
+  S.nodes.forEach(n => { const grp = add(new THREE.Group()); grp.position.copy(v3P(n.x, n.y, 0));
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, ALT.est, 8), lamb(cor.muted)), grp).position.y = ALT.est / 2;
+    const cab = add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), lamb(cor.a0)), grp); cab.position.y = ALT.est;
+    const anel = add(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 10, 32).rotateX(Math.PI / 2), lamb(cor.muted)), grp); anel.position.y = 0.07;
+    const xis = add(new THREE.Group(), grp); xis.position.y = ALT.est;
+    [1, -1].forEach(s => { const b = add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.05), new THREE.MeshBasicMaterial({color: cor.bad})), xis); b.rotation.z = s * Math.PI / 4; });
+    const chuva = add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1, 16, 1, true), new THREE.MeshBasicMaterial({color: cor.mriver, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide})), grp);
+    add(v3Rotulo(n.nome, cor.ink, 10, 500, [0, 1.1]), grp).position.set(0.12, ALT.est, 0);
+    // cheia: mancha alongada do ponto de rio mais próximo em direção à estação (sem rio a até 1,5 km, centrada na estação)
+    const rio = v3RioProx(n.x, n.y), dx = n.x - rio[0], dy = n.y - rio[1], d0 = Math.hypot(dx, dy), perto = d0 <= 1.5;
+    const cheia = add(new THREE.Group()); cheia.position.copy(perto ? v3P(rio[0], rio[1], 0.04) : v3P(n.x, n.y, 0.04)); cheia.rotation.y = Math.atan2(dy, dx);
+    const mancha = add(new THREE.Mesh(v3Lamina(n.i * 1.7), new THREE.MeshBasicMaterial({color: cor.mriver, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4})), cheia);
+    const margem = add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({length: LAM.M}, () => new THREE.Vector3())), new THREE.LineBasicMaterial({color: cor.a0})), cheia);
+    margem.frustumCulled = mancha.frustumCulled = false; cheia.userData = {cx: perto ? rio[0] : n.x, cy: perto ? rio[1] : n.y, th: Math.atan2(dy, dx)};
+    mancha.renderOrder = margem.renderOrder = 2;
+    // régua na haste: anéis nas cotas dos três contatos e coluna d'água no nível atual
+    const marcas = [0, 1, 2].map(k => add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: cor["a" + (k + 1)]})), grp));
+    const coluna = add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 16), new THREE.MeshBasicMaterial({color: cor.mriver, transparent: true, opacity: 0.6, depthWrite: false})), grp);
+    V3.est.push({cab, anel, xis, chuva, grp, topo: grp.position.clone().add(new THREE.Vector3(0, ALT.est, 0)), cheia, mancha, margem, perto, d0, marcas, coluna}); });
+  V3.selAnel = add(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.035, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: cor.ink})));
+  V3.celula = add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true), new THREE.MeshBasicMaterial({color: cor.mriver, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide})));
+  // arcos de uplink (reutilizados a cada quadro)
+  V3.arcos = Array.from({length: 160}, () => { const l = add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length: 24}, () => new THREE.Vector3())),
+    new THREE.LineBasicMaterial({transparent: true}))); l.frustumCulled = false; l.visible = false; return l; });
+  if (V3.geo !== P.geo + E.toFixed(1)){ V3.geo = P.geo + E.toFixed(1);
+    V3.ctl.target.set(cx0, 0, -cy0); V3.cam.position.set(cx0 - 0.1 * E, 1.55 * E, -cy0 + 1.75 * E); V3.ctl.update(); }
+  V3.cam.far = 10 * E; V3.cam.updateProjectionMatrix();
+  V3.S = S; V3.tema = cor.panel + cor.ink; V3.w = 0;
+}
+/* lâmina d'água de raio unitário e borda irregular, em anéis concêntricos para poder acompanhar o terreno */
+const LAM = {R: 8, M: 64};
+function v3Lamina(fase){ const {R, M} = LAM, pos = [0, 0, 0], idx = [];
+  for (let k = 1; k <= R; k++) for (let j = 0; j < M; j++){ const t = 2 * Math.PI * j / M, r = (k / R) * (1 + 0.1 * Math.sin(3 * t + fase) + 0.06 * Math.sin(7 * t + 2 * fase)); pos.push(r * Math.cos(t), 0, -r * Math.sin(t)); }
+  for (let j = 0; j < M; j++) idx.push(0, 1 + j, 1 + (j + 1) % M);
+  for (let k = 1; k < R; k++) for (let j = 0; j < M; j++){ const a = 1 + (k - 1) * M + j, b = 1 + (k - 1) * M + (j + 1) % M, c = a + M, d = b + M; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.userData.base = Float32Array.from(pos); return g; }
+/* ajusta a altura local de cada vértice ao terreno (o grupo está na cota do centro), para a lâmina não entrar na encosta */
+function v3Drapear(o, L, W){ const u = o.cheia.userData, cs = Math.cos(u.th), sn = Math.sin(u.th), z0 = v3Cota(u.cx, u.cy), b = o.mancha.geometry.userData.base;
+  const pm = o.mancha.geometry.attributes.position, pl = o.margem.geometry.attributes.position, nAnel = 1 + (LAM.R - 1) * LAM.M;
+  for (let i = 0; i < pm.count; i++){ const x = b[3 * i] * L, z = b[3 * i + 2] * W, wx = u.cx + x * cs + z * sn, wy = u.cy + x * sn - z * cs;
+    const y = v3Cota(wx, wy) - z0; pm.setY(i, y);
+    if (i >= nAnel) pl.setXYZ(i - nAnel, b[3 * i], y + 0.005, b[3 * i + 2]); }
+  pm.needsUpdate = pl.needsUpdate = true; }
+/* vértice de rio (SIMGeo) mais próximo da estação; na geometria ilustrativa, ponto mais próximo das curvas */
+function v3RioProx(x, y){ let best = [x, y], bd = Infinity;
+  const ver = (a, b) => { const d = (a - x) ** 2 + (b - y) ** 2; if (d < bd){ bd = d; best = [a, b]; } };
+  if (P.geo === "joinville") JGEO.rios.forEach(r => r.p.forEach(([a, b]) => ver(a, b)));
+  else S.rios.forEach(R => { for (let i = 0; i <= 200; i++){ const [a, b] = R.bez(i / 200); ver(a, b); } });
+  return best; }
+function v3Desenhar(){
+  if (!V3.r) v3Init();
+  if (V3.S !== S || V3.tema !== tok("--panel") + tok("--ink")) v3Montar();
+  const w = V3.el.clientWidth, h = V3.el.clientHeight, c = V3.cor;
+  if (w !== V3.w || h !== V3.h){ V3.w = w; V3.h = h; V3.r.setSize(w, h, false); V3.cam.aspect = w / Math.max(1, h); V3.cam.updateProjectionMatrix(); v3Escalar(); }
+  // estações
+  S.nodes.forEach(n => { const o = V3.est[n.i], s = S.srv[n.i], i = chuvaNo(n, S.t);
+    o.cab.material.color.set(n.vivo ? c["a" + n.A] : c.panel);
+    o.anel.material.color.set(s.A === null ? c.muted : c["a" + s.A]);
+    o.xis.visible = s.silencio || !n.vivo;
+    o.chuva.visible = i >= 0.5; if (o.chuva.visible){ const hh = Math.min(4, 0.05 * i); o.chuva.scale.y = hh; o.chuva.position.y = ALT.est + 0.2 + hh / 2; } });
+  // cheia: f = nível / cota de Alerta Máximo; em f = 1 a mancha alcança a estação, acima disso continua a se espalhar
+  const verCheia = $("#v3cheia").checked;
+  S.nodes.forEach(n => { const o = V3.est[n.i], hN = Math.max(0, rioBase(n, S.t) + mareNo(n, S.t)), f = hN / n.th[2], regua = n.th[2] * 1.25;
+    o.cheia.visible = verCheia && hN > 0.03;
+    if (o.cheia.visible){ const g = Math.min(1, f), suave = g * g * (3 - 2 * g), alem = 1 + 0.4 * Math.max(0, f - 1);
+      const L = (o.perto ? 0.12 + (o.d0 + 0.3 - 0.12) * suave : 0.1 + 0.5 * suave) * alem;
+      const W = Math.max(0.12, 0.55 * L); o.cheia.scale.set(L, 1, W); v3Drapear(o, L, W);
+      o.mancha.material.opacity = 0.25 + 0.4 * g; o.margem.material.color.set(c["a" + n.A]); }
+    o.marcas.forEach((m, k) => { m.visible = verCheia; m.position.y = Math.min(1, n.th[k] / regua) * ALT.est * 0.9; });
+    const hp = Math.min(1, hN / regua) * ALT.est * 0.9;
+    o.coluna.visible = verCheia && hp > 0.005; o.coluna.scale.y = Math.max(hp, 0.001); o.coluna.position.y = hp / 2; });
+  const ns = S.nodes[S.sel], so = V3.est[S.sel];
+  V3.selAnel.position.copy(so.grp.position).add(new THREE.Vector3(0, 0.07, 0)); V3.selAnel.scale.setScalar(1 + 0.12 * Math.sin(performance.now() / 250));
+  // gateways e cobertura
+  const sfSel = ns.sf, envSel = envDe(ns), itm = usaITM();
+  V3.gw.forEach((o, k) => { const g = o.g, on = g.energia || g.nobreak;
+    o.m.color.set(on ? (g.central ? c.s2 : c.s1) : c.muted);
+    const txt = !on ? "sem energia" : (!g.acesso ? (P.lte ? "LTE" : "sem acesso") : " ");
+    if (txt !== o.avisoTxt){ o.avisoTxt = txt; const novo = v3Rotulo(txt, c.bad, 10, 500, [0, 1.6]); novo.position.copy(o.aviso.position); V3.cena.add(novo);
+      V3.cena.remove(o.aviso); V3.rotulos.splice(V3.rotulos.indexOf(o.aviso), 1); v3Liberar(o.aviso); o.aviso = novo; v3Escalar(); }
+    o.disco.visible = o.borda.visible = !itm;
+    if (!itm){ const r = r95(sfSel, g.hb, envSel, +P.sigma, (g.central ? 0 : +P.penBorda) + RADIO.Gg - ganhoGw(g));
+      o.disco.scale.set(r, 1, r); o.borda.scale.set(r, 1, r); o.disco.material.opacity = on ? 0.09 : 0.03; o.borda.material.opacity = on ? 0.75 : 0.25; }
+    const p = ns.pcov[k], vis = itm && p >= 0.05;
+    o.enl.forEach((l, tr) => { l.visible = vis && (tr ? p < 0.95 : p >= 0.95); if (!l.visible) return;
+      const pos = l.geometry.attributes.position; pos.setXYZ(0, so.topo.x, so.topo.y, so.topo.z); pos.setXYZ(1, o.ponta.x, o.ponta.y, o.ponta.z); pos.needsUpdate = true;
+      if (tr) l.computeLineDistances(); l.material.opacity = 0.3 + 0.6 * p; }); });
+  // célula convectiva
+  V3.celula.visible = false;
+  if (P.geo === "joinville" && P.hidro === "chuva" && P.chuvaCen === "celula"){ const n0 = S.nodes[0], k = Math.floor((S.t - n0.ti) / 300);
+    if (k >= 0 && k < n0.chuva.length){ const xs = S.nodes.map(n => n.x), r = +P.celR, cx = Math.min(...xs) - 3 * r + (+P.celV) * (k + 0.5) / 12;
+      V3.celula.visible = true; V3.celula.scale.set(r, 3, r); V3.celula.position.set(cx, 1.5, -(+P.celY)); } }
+  // uplinks recentes: arco do nó a cada gateway que recebeu (azul) ou perdeu por colisão (vermelho tracejado no 2D)
+  const agora = performance.now(); let k = 0;
+  S.anim = S.anim.filter(a => a.ate > agora);
+  S.anim.forEach(a => { const n = S.nodes[a.p.n], f = (a.ate - agora) / 1200, A = V3.est[n.i].topo;
+    S.gws.forEach((g, gi) => { const ok = a.p.rx.includes(g.id); if (!ok && !a.p.col) return; if (!ok && a.p.pr[gi] < SENS[a.p.sf]) return; if (k >= V3.arcos.length) return;
+      const l = V3.arcos[k++], B = V3.gw[gi].ponta, d = A.distanceTo(B), M = A.clone().add(B).multiplyScalar(0.5); M.y += 0.15 * d + 0.4;
+      const pos = l.geometry.attributes.position;
+      for (let j = 0; j < 24; j++){ const t = j / 23, u = 1 - t; pos.setXYZ(j, u * u * A.x + 2 * u * t * M.x + t * t * B.x, u * u * A.y + 2 * u * t * M.y + t * t * B.y, u * u * A.z + 2 * u * t * M.z + t * t * B.z); }
+      pos.needsUpdate = true; l.material.color.set(ok ? c.accent : c.bad); l.material.opacity = 0.85 * f; l.visible = true; }); });
+  for (; k < V3.arcos.length; k++) V3.arcos[k].visible = false;
+  V3.ctl.update(); V3.r.render(V3.cena, V3.cam);
+}
+function v3Vista(tres){
+  V3.ativo = tres && V3.ok;
+  $("#map").hidden = V3.ativo; $("#map3d").hidden = !V3.ativo;
+  $("#v2d").setAttribute("aria-pressed", !V3.ativo); $("#v3d").setAttribute("aria-pressed", V3.ativo);
+  $("#v3png").hidden = $("#v3nota").hidden = $("#v3cheiaBox").hidden = !V3.ativo;
+  render(true);
+}
+
+/* ============================================================ laço */
+let ultimo = 0, acum = 0, tabTimer = 0;
+function render(force){
+  $("#clk").textContent = hhmmss(S.t);
+  if (V3.ativo) v3Desenhar(); else desenharMapa();
+  desenharHid(); desenharSpec(); desenharMuni(); kpis();
+  const now = performance.now();
+  if (force || now - tabTimer > 400){ tabTimer = now; const aba = document.querySelector('.tab[aria-selected="true"]').dataset.t;
+    if (aba === "est") tabEst(); if (aba === "gw") tabGw(); if (aba === "cent") logView(); detalhe(force); tabMuni(); }
+}
+function avancar(segs){
+  for (let i = 0; i < segs && S.t < S.hor; i++){ passo(); }
+  S.historico = S.historico.filter(p => p.t1 >= S.t - 1900);
+  if (S.t >= S.hor && S.rodando){ S.rodando = false; $("#play").textContent = "Iniciar"; logMsg("Fim do horizonte", `${P.horizonte} h simuladas`); }
+}
+function loop(ts){
+  if (S.rodando){ const dtReal = Math.min(0.1, (ts - (ultimo || ts)) / 1000); acum += dtReal * +$("#speed").value; const n = Math.floor(acum); acum -= n; avancar(n); }
+  ultimo = ts; render(false); requestAnimationFrame(loop);
+}
+
+/* ============================================================ formulário de parâmetros */
+function form(){
+  $("#form").innerHTML = SCHEMA.map(([k, lab, tipo, step, opts, eq]) => {
+    let inp;
+    if (tipo === "select") inp = `<select id="p_${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(P[k]) === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+    else if (tipo === "check") inp = `<div class="chk"><input type="checkbox" id="p_${k}" ${P[k] ? "checked" : ""}><span>${eq || ""}</span></div>`;
+    else if (tipo === "text") inp = `<input type="text" id="p_${k}" value="${P[k]}" style="width:100%">`;
+    else inp = `<input type="number" id="p_${k}" step="${step}" value="${P[k]}">`;
+    return `<div class="row"><label class="lbl" for="p_${k}">${lab}</label>${inp}${tipo !== "check" && eq ? `<div class="eq">${eq}</div>` : ""}</div>`;
+  }).join("");
+  SCHEMA.forEach(([k, , tipo]) => { const el = $("#p_" + k); el.addEventListener("change", () => { P[k] = tipo === "check" ? el.checked : (tipo === "number" ? +el.value : el.value); reiniciar(); }); });
+}
+function reiniciar(){ build(); S.rodando = false; $("#play").textContent = "Iniciar"; $("#mapnote").textContent = P.geo === "joinville" ? "Joinville · bacias e rios: SIMGeo/PMJ · estações: PMGRD 2026" : "geometria ilustrativa · km"; render(true); }
+
+/* ============================================================ verificação contra o artigo */
+function mcAntecipacao(N){
+  const r0 = rnd; rnd = mulberry32(777); const pol = {"Adaptativa": [], "Fixa 10 min": [], "Fixa 30 min": [], "Fixa 60 min": []}; let val = 0;
+  for (let e = 0; e < N; e++){
+    const H = U(1.5, 2.6), tp = U(1.5, 4.5), k = U(2.5, 6), tau = U(20, 70), al = U(0.85, 1.0);
+    let tm = null, tj = null;
+    for (let t = 0; t <= 12 * 3600; t += 6){ if (tm === null && gammaH(t / 3600, H, tp, k) >= 1.5) tm = t; if (tj === null && al * gammaH((t - tau * 60) / 3600, H, tp, k) >= 1.5) tj = t; if (tm !== null && tj !== null) break; }
+    if (tm === null || tj === null) continue; val++;
+    pol["Adaptativa"].push((tj - tm - 35) / 60);
+    [10, 30, 60].forEach(T => pol[`Fixa ${T} min`].push((tj - tm - U(0, T * 60)) / 60));
+  }
+  rnd = r0;
+  const linhas = Object.entries(pol).map(([nm, v]) => { v.sort((a, b) => a - b); const k = v.filter(x => x >= 20).length, [lo, hi] = wilson(k, v.length);
+    return `<tr><td>${nm}</td><td class="num">${fmt(v[Math.floor(v.length / 2)], 1)}</td><td class="num">${fmt(v[Math.floor(0.05 * v.length)], 1)}</td><td class="num">${fmt(k / v.length, 3)} [${fmt(lo, 3)}–${fmt(hi, 3)}]</td></tr>`; }).join("");
+  return `<p>${val} de ${N} eventos atingiram Alerta Máximo nas duas estações.</p><div style="overflow-x:auto"><table><thead><tr><th>Política</th><th class="num">Mediana</th><th class="num">P5</th><th class="num">P(≥ 20 min) [IC 95 %]</th></tr></thead><tbody>${linhas}</tbody></table></div><p class="note">Artigo (Tabela IV, verificação): P(≥ 20 min) adaptativa = 1,000 [0,996–1,000].</p>`;
+}
+function colisao(){
+  const N = +$("#cN").value, C = +$("#cC").value, J = +$("#cJ").value, sf = +$("#cSF").value, T = toaMs(sf) / 1000;
+  const an = (1 - Math.min(1, 2 * T / (C * J))) ** (N - 1), Jmin = 2 * T / (C * (1 - 0.95 ** (1 / (N - 1))));
+  const r0 = rnd; rnd = mulberry32(99); let ok = 0; const M = 20000;
+  for (let e = 0; e < M; e++){ const t0 = rnd() * J, c0 = Math.floor(rnd() * C); let col = false;
+    for (let i = 1; i < N; i++){ const t = rnd() * J, c = Math.floor(rnd() * C); if (c === c0 && Math.abs(t - t0) < T){ col = true; } } if (!col) ok++; }
+  rnd = r0; const [lo, hi] = wilson(ok, M);
+  return `<p>T<sub>ar</sub> = ${fmt(T * 1000, 1)} ms (quadro de 24 B).</p><p>Eq. (4): <b class="mono">P<sub>s</sub> = ${fmt(an, 3)}</b> · Monte Carlo (2×10⁴): <b class="mono">${fmt(ok / M, 3)}</b> [${fmt(lo, 3)}–${fmt(hi, 3)}]</p><p>J<sub>min</sub> para 95 %: <b class="mono">${fmt(Jmin, 1)} s</b></p><p class="note">Artigo: N = 25, SF9, J = 10 s → 0,365 com C = 1 e 0,884 com C = 8; J<sub>min</sub> SF7/C = 8 = 7,2 s.</p>`;
+}
+function autonomia(){
+  const E = +$("#vE").value, s = +$("#vS").value / 100, I = +$("#vI").value / 1000, w = $("#vW").value;
+  const v7 = vida(E, s, I, w, 7), v9 = vida(E, s, I, w, 9), q = 24 * I + 720 * qTx(7, w);
+  return `<p>SF7: <b class="mono">${fmt(v7, 2)} anos</b> · SF9: <b class="mono">${fmt(v9, 2)} anos</b></p><p>Carga por uplink (SF7): ${fmt(qTx(7, w) * 1000, 1)} µAh · Alerta Máximo: ${fmt(q, 2)} mAh/dia</p><p class="note">Artigo: base 4,17 anos (sono leve), 3,25 anos (acordado), com E = 10 dias e 1 %/mês.</p>`;
+}
+
+/* ============================================================ eventos de interface */
+$("#play").onclick = () => { if (S.t >= S.hor) reiniciar(); S.rodando = !S.rodando; $("#play").textContent = S.rodando ? "Pausar" : "Continuar"; };
+$("#stepbtn").onclick = () => { avancar(600); render(true); };
+$("#reset").onclick = () => reiniciar();
+$("#csvChuva").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { const lin = String(rd.result).split(/\r?\n/).map(l => l.trim()).filter(Boolean), pts = [];
+    for (const l of lin){ const c = l.split(/[;,\t]/), d = Date.parse(c[0].replace(/\//g, "-").replace(" ", "T") + (c[1] && /^\d{1,2}:?\d{2}/.test(c[1]) ? "" : ""));
+      const tt = !isNaN(d) ? d : Date.parse((c[0] + " " + (c[1] || "")).replace(/\//g, "-")); const v = parseFloat(String(c[c.length - 1] || c[c.length - 2]).replace(",", "."));
+      if (!isNaN(tt) && !isNaN(v) && v >= 0) pts.push([tt, v]); }
+    if (pts.length < 2){ logMsg("CSV de chuva não reconhecido", "use uma linha por registro: data e hora; mm"); render(true); return; }
+    const passo = Math.max(1, Math.round((pts[1][0] - pts[0][0]) / 60000));
+    SERIES.custom = {nome: f.name, inicio_utc: new Date(pts[0][0]).toISOString(), passo_min: passo, mm: pts.map(p => p[1])};
+    if (passo < 5){ const k = Math.round(5 / passo), mm = []; for (let i = 0; i < SERIES.custom.mm.length; i += k) mm.push(SERIES.custom.mm.slice(i, i + k).reduce((a, b) => a + b, 0)); SERIES.custom.mm = mm; SERIES.custom.passo_min = 5; }
+    Object.assign(P, {hidro: "chuva", chuvaCen: "real", serieReal: "custom"}); form(); reiniciar();
+    logMsg("Série de chuva carregada", `${f.name}: ${pts.length} registros, passo ${passo} min, total ${fmt(pts.reduce((a, p) => a + p[1], 0), 1)} mm`); render(true); };
+  rd.readAsText(f); });
+$("#preset").onchange = () => { P = {...DEF, ...PRESETS[$("#preset").value]}; form(); reiniciar();
+  if (P.hidro === "chuva"){ const alvo = P.chuvaCen === "setor" ? String(P.setor).toUpperCase().split(/[^A-Z]+/).filter(Boolean)[0] : "CA"; const n = S.nodes.find(m => m.bacia === alvo); if (n){ S.sel = n.i; render(true); } } };
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => { document.querySelectorAll(".tab").forEach(o => o.setAttribute("aria-selected", o === b)); ["est", "gw", "cent", "par"].forEach(t => $("#t-" + t).hidden = t !== b.dataset.t); render(true); });
+$("#tbMuni").addEventListener("click", e => { const tr = e.target.closest("tr[data-r]"); if (!tr) return; const n = S.nodes.find(m => m.rio === +tr.dataset.r); if (n){ S.sel = n.i; render(true); } });
+$("#tbEst").addEventListener("click", e => { const tr = e.target.closest("tr[data-i]"); if (tr){ S.sel = +tr.dataset.i; render(true); } });
+$("#tbGw").addEventListener("click", e => { const b = e.target.closest("button[data-g]"); if (!b) return; const g = S.gws[+b.dataset.g], a = b.dataset.a; g[a] = !g[a];
+  logMsg(`${g.id}: ${a === "energia" ? (g.energia ? "energia restabelecida" : "falta de energia") : a === "acesso" ? (g.acesso ? "acesso restabelecido" : "acesso caiu") : (g.nobreak ? "nobreak ligado" : "nobreak desligado")}`, "ação manual"); render(true); });
+$("#map").addEventListener("click", e => { if (!mapT) return; const r = e.target.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = -1, bd = 1e9; S.nodes.forEach(n => { const d = Math.hypot(mapT.X(n.x) - mx, mapT.Y(n.y) - my); if (d < bd){ bd = d; best = n.i; } }); if (bd < 18){ S.sel = best; render(true); } });
+$("#mcRun").onclick = () => { $("#mcRes").innerHTML = "Executando…"; setTimeout(() => { $("#mcRes").innerHTML = mcAntecipacao(Math.min(20000, Math.max(200, +$("#mcN").value))); }, 20); };
+$("#colRun").onclick = () => { $("#colRes").innerHTML = colisao(); };
+["#vE", "#vS", "#vI", "#vW"].forEach(s => $(s).addEventListener("input", () => { $("#vRes").innerHTML = autonomia(); }));
+const mo = new MutationObserver(() => render(true)); mo.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render(true));
+window.addEventListener("resize", () => render(true));
+
+$("#v2d").onclick = () => v3Vista(false);
+$("#v3d").onclick = () => v3Vista(true);
+$("#v3png").onclick = () => { if (!V3.r) return; const a = document.createElement("a"); a.download = `rede_3d_cheia_${hhmm(S.t).replace(":", "h")}.png`; a.href = V3.r.domElement.toDataURL("image/png"); a.click(); };
+if (!V3.ok){ $("#v3d").disabled = true; $("#v3d").title = "three.js não carregou (sem rede?)"; }
+
+/* início: abre já com o evento em andamento (03:30) para a primeira imagem mostrar o sistema operando */
+form(); build(); avancar(3.5 * 3600); v3Vista(true);
+$("#vRes").innerHTML = autonomia(); $("#colRes").innerHTML = colisao(); $("#mcRes").innerHTML = mcAntecipacao(1000);
+$("#play").textContent = "Continuar";
+requestAnimationFrame(loop);
+</script>
+<script>
+/* ============================================================ dispositivos por coordenadas (módulo GC)
+   Página separada do motor: envolve finalizar() para reposicionar a antena central, acrescentar
+   gateways de borda e estações por coordenadas geográficas, sem alterar o motor nem as 25 estações
+   do PMGRD. Posições novas não têm tabela ITM: a perda cai automaticamente para Hata (perdaEst
+   com site/est nulos). Estações adicionadas ficam fora dos pares de pré-alerta (j = 9000+k). */
+"use strict";
+const GC = {lista: []};
+
+/* conversões SIRGAS 2000 (GRS80) <-> UTM zona 22S (EPSG:31982); origem local = JGEO.origem_utm */
+const GCUTM = (() => {
+  const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, lon0 = -51 * Math.PI / 180, FE = 500000, FN = 10000000;
+  const e2 = f * (2 - f), e4 = e2 * e2, e6 = e4 * e2, ep2 = e2 / (1 - e2);
+  const mMer = fi => a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * fi - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * fi)
+    + (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * fi) - (35 * e6 / 3072) * Math.sin(6 * fi));
+  function paraUTM(latG, lonG){
+    const fi = latG * Math.PI / 180, la = lonG * Math.PI / 180, s = Math.sin(fi), c = Math.cos(fi), t = Math.tan(fi);
+    const N = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c, A = (la - lon0) * c;
+    const E = FE + k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120);
+    const Nn = FN + k0 * (mMer(fi) + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+    return [E, Nn];
+  }
+  function paraGeo(E, Nn){
+    const M = (Nn - FN) / k0, mu = M / (a * (1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256));
+    const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+    const fi1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu)
+      + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+    const s1 = Math.sin(fi1), c1 = Math.cos(fi1), t1 = Math.tan(fi1);
+    const C1 = ep2 * c1 * c1, T1 = t1 * t1, N1 = a / Math.sqrt(1 - e2 * s1 * s1), R1 = a * (1 - e2) / (1 - e2 * s1 * s1) ** 1.5, D = (E - FE) / (N1 * k0);
+    const fi = fi1 - (N1 * t1 / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24
+      + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+    const la = lon0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c1;
+    return [fi * 180 / Math.PI, la * 180 / Math.PI];
+  }
+  return {paraUTM, paraGeo};
+})();
+const gcOrigem = () => JGEO.origem_utm;
+const gcKmDeUTM = (E, N) => [(E - gcOrigem()[0]) / 1000, (N - gcOrigem()[1]) / 1000];
+const gcUtmDeKm = (x, y) => [gcOrigem()[0] + x * 1000, gcOrigem()[1] + y * 1000];
+const gcKmDeGeo = (lat, lon) => gcKmDeUTM(...GCUTM.paraUTM(lat, lon));
+const gcGeoDeKm = (x, y) => GCUTM.paraGeo(...gcUtmDeKm(x, y));
+
+/* persistência local (conveniência por navegador; falha silenciosa em janela privada) */
+function gcSalvar(){ try { localStorage.setItem("gcDispositivos", JSON.stringify(GC.lista)); } catch (e) {} }
+function gcCarregar(){ try { const v = JSON.parse(localStorage.getItem("gcDispositivos") || "[]"); if (Array.isArray(v)) GC.lista = v.filter(d => d && d.tipo && isFinite(d.lat) && isFinite(d.lon)); } catch (e) {} }
+
+/* envoltório de finalizar(): aplica a lista antes de o motor fechar a rede (SF, cobertura, chuva) */
+const gcFinalizarOriginal = finalizar;
+finalizar = function(gws, rios, nodes, C){
+  if (P.geo === "joinville" && GC.lista.length){
+    const cen = GC.lista.find(d => d.tipo === "central");
+    if (cen){ const [x, y] = gcKmDeGeo(cen.lat, cen.lon);
+      Object.assign(gws[0], {x, y, hb: +cen.hb || gws[0].hb, nome: (cen.nome || "Central") + " (por coordenadas)", site: null, gcIdx: GC.lista.indexOf(cen)}); }
+    let nb = gws.length - 1;
+    GC.lista.forEach((d, idx) => { if (d.tipo !== "borda") return; const [x, y] = gcKmDeGeo(d.lat, d.lon);
+      gws.push({id: "B" + (++nb), nome: (d.nome || "Gateway") + " (por coordenadas)", modelo: "RAK7266", x, y, hb: +d.hb || +P.hbB, central: false, site: null, gcIdx: idx,
+        energia: true, nobreak: false, acesso: true, rx: 0, encLTE: 0, semAcesso: 0, colis: 0, ultStat: 0, semResp: false, avisoLTE: false, tFalha: null, tDet: null}); });
+    GC.lista.forEach((d, idx) => { if (d.tipo !== "mover") return; const n = nodes.find(m => m.nome === d.alvo); if (!n) return;
+      const [x, y] = gcKmDeGeo(d.lat, d.lon); n.x = x; n.y = y; n.est = null; n.gcIdx = idx;
+      if (!/reposicionada/.test(n.longo)) n.longo = (n.longo || n.nome) + " (reposicionada)"; });
+    let seq = 0;
+    GC.lista.forEach((d, idx) => { if (d.tipo !== "sensor") return; const [x, y] = gcKmDeGeo(d.lat, d.lon);
+      let viz = null, bd = 1e9; nodes.forEach(m => { const dd = Math.hypot(m.x - x, m.y - y); if (dd < bd){ bd = dd; viz = m; } });
+      const n = novoNo(nodes.length, {rio: viz.rio, j: 9000 + seq, bacia: viz.bacia, nome: "N" + (++seq), gcIdx: idx,
+        longo: (d.nome || "Estação por coordenadas") + " (nova)", x, y, est: null, lag: viz.lag, amp: viz.amp, fm: viz.fm});
+      nodes.push(n); });
+  }
+  gcFinalizarOriginal(gws, rios, nodes, C);
+  if (P.geo === "joinville" && GC.lista.length){
+    const nS = GC.lista.filter(d => d.tipo === "sensor").length, nB = GC.lista.filter(d => d.tipo === "borda").length;
+    logMsg("Dispositivos por coordenadas", `${nS} estação(ões) nova(s), ${nB} gateway(s) de borda, ` +
+      `${GC.lista.filter(d => d.tipo === "mover").length} reposicionada(s), central ${GC.lista.some(d => d.tipo === "central") ? "movida" : "padrão"}` +
+      ` · hidrologia herdada da estação mais próxima · perdas por Hata${usaITM() ? " (cenário ITM: sem tabela para posições novas)" : ""}`);
+  }
+  gcTabela();
+};
+
+/* interface do painel */
+function gcNum(s){ const v = parseFloat(String(s).trim().replace(",", ".")); return isFinite(v) ? v : null; }
+function gcLerCoords(){
+  const c1 = gcNum($("#gcC1").value), c2 = gcNum($("#gcC2").value);
+  if (c1 === null || c2 === null) return null;
+  if ($("#gcModo").value === "utm"){ const [lat, lon] = GCUTM.paraGeo(c1, c2); return {lat, lon}; }
+  return {lat: c1, lon: c2};
+}
+function gcConv(){
+  const c = gcLerCoords(); const el = $("#gcConv");
+  if (!c){ el.textContent = ""; return; }
+  if (c.lat < -90 || c.lat > 90 || c.lon < -180 || c.lon > 180){ el.textContent = "Coordenadas fora de faixa."; return; }
+  const [E, N] = GCUTM.paraUTM(c.lat, c.lon), [x, y] = gcKmDeUTM(E, N);
+  const longe = Math.hypot(x, y) > 60 ? " · atenção: a mais de 60 km da Prefeitura" : "";
+  el.textContent = `lat ${fmt(c.lat, 5)}°, lon ${fmt(c.lon, 5)}° · UTM 22S E ${fmt(E, 0)} m, N ${fmt(N, 0)} m · local x ${fmt(x, 2)} km, y ${fmt(y, 2)} km${longe}`;
+}
+function gcModoUI(){
+  const t = $("#gcTipo").value, utm = $("#gcModo").value === "utm";
+  $("#gcL1").textContent = utm ? "Este (m)" : "Latitude"; $("#gcL2").textContent = utm ? "Norte (m)" : "Longitude";
+  $("#gcC1").placeholder = utm ? "715556" : "-26,30"; $("#gcC2").placeholder = utm ? "7089168" : "-48,85";
+  $("#gcHbRow").hidden = !(t === "borda" || t === "central");
+  $("#gcAlvoRow").hidden = t !== "mover";
+  if (t === "mover" && S) $("#gcAlvo").innerHTML = S.nodes.filter(n => n.j < 9000)
+    .map(n => `<option value="${n.nome}">${n.nome} — ${n.longo || n.nome}</option>`).join("");
+  if (t === "central" && !$("#gcHb").value) $("#gcHb").value = 20;
+  gcConv();
+}
+function gcTabela(){
+  const tb = $("#gcTb"); if (!tb) return;
+  if (!GC.lista.length){ tb.innerHTML = ""; $("#gcAviso").textContent = P.geo !== "joinville" ? "Dispositivos por coordenadas valem só para a geometria de Joinville." : ""; return; }
+  const tipos = {sensor: "Estação nova", mover: "Estação movida", borda: "Gateway de borda", central: "Antena central"};
+  const linhas = GC.lista.map((d, idx) => {
+    const [E, N] = GCUTM.paraUTM(d.lat, d.lon), [x, y] = gcKmDeUTM(E, N);
+    let st = "—";
+    if (S && P.geo === "joinville"){
+      if (d.tipo === "borda" || d.tipo === "central"){ const g = S.gws.find(g => g.gcIdx === idx);
+        if (g) st = `${g.id} · antena a ${fmt(g.hb, 0)} m`; }
+      else { const n = S.nodes.find(n => n.gcIdx === idx);
+        if (n) st = n.foraCob ? `${n.nome} · SF${n.sf} · fora de cobertura (P&lt;0,95)` : `${n.nome} · SF${n.sf} · P ${fmt(100 * Math.max(...n.pcov), 0)} %`; }
+    }
+    return `<tr><td>${tipos[d.tipo]}</td><td>${d.nome || "—"}</td><td class="num">${fmt(d.lat, 5)}°</td><td class="num">${fmt(d.lon, 5)}°</td>
+      <td class="num">${fmt(E, 0)}</td><td class="num">${fmt(N, 0)}</td><td class="num">${fmt(x, 2)}; ${fmt(y, 2)}</td><td>${st}</td>
+      <td><button class="btn small" data-rm="${idx}" type="button">Remover</button></td></tr>`;
+  }).join("");
+  tb.innerHTML = `<thead><tr><th>Tipo</th><th>Nome</th><th class="num">Lat</th><th class="num">Lon</th><th class="num">UTM E</th><th class="num">UTM N</th><th class="num">x; y (km)</th><th>Na rede</th><th></th></tr></thead><tbody>${linhas}</tbody>`;
+  $("#gcAviso").textContent = (usaITM() && GC.lista.length ? "Cenário com ITM: os dispositivos desta lista usam Hata, porque a tabela ITM só cobre as posições originais. " : "") +
+    (GC.lista.some(d => d.tipo === "sensor") ? "Estações novas herdam a hidrologia (bacia, atraso, amplitude) da estação mais próxima e não entram nos pares de pré-alerta. " : "") +
+    "Os resultados com dispositivos por coordenadas não são comparáveis às tabelas do artigo (o sorteio muda).";
+}
+function gcAplicar(){ gcSalvar(); reiniciar(); }
+
+$("#gcTipo").addEventListener("change", gcModoUI);
+$("#gcModo").addEventListener("change", gcModoUI);
+["#gcC1", "#gcC2"].forEach(s => $(s).addEventListener("input", gcConv));
+$("#gcAdd").onclick = () => {
+  const c = gcLerCoords();
+  if (!c || c.lat < -90 || c.lat > 90 || c.lon < -180 || c.lon > 180){ $("#gcConv").textContent = "Informe coordenadas válidas."; return; }
+  const t = $("#gcTipo").value;
+  const d = {tipo: t, nome: $("#gcNome").value.trim(), lat: +c.lat.toFixed(6), lon: +c.lon.toFixed(6)};
+  if (t === "borda" || t === "central") d.hb = gcNum($("#gcHb").value) || (t === "central" ? 20 : +P.hbB);
+  if (t === "mover") d.alvo = $("#gcAlvo").value;
+  if (t === "central") GC.lista = GC.lista.filter(q => q.tipo !== "central");
+  if (t === "mover") GC.lista = GC.lista.filter(q => !(q.tipo === "mover" && q.alvo === d.alvo));
+  GC.lista.push(d); $("#gcNome").value = "";
+  gcAplicar();
+};
+$("#gcTb").addEventListener("click", e => { const b = e.target.closest("button[data-rm]"); if (!b) return;
+  GC.lista.splice(+b.dataset.rm, 1); gcAplicar(); });
+$("#gcLimpar").onclick = () => { GC.lista = []; gcAplicar(); };
+$("#gcExp").onclick = () => { const a = document.createElement("a"); a.download = "dispositivos_coordenadas.json";
+  a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(GC.lista, null, 1)); a.click(); };
+$("#gcImp").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { try { const v = JSON.parse(String(rd.result));
+      if (Array.isArray(v)){ GC.lista = v.filter(d => d && d.tipo && isFinite(d.lat) && isFinite(d.lon)); gcAplicar(); } } catch (err) { $("#gcAviso").textContent = "JSON inválido."; } };
+  rd.readAsText(f); e.target.value = ""; });
+
+/* aba extra: religa todas as abas incluindo "coord" */
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(o => o.setAttribute("aria-selected", o === b));
+  ["est", "gw", "cent", "par", "coord"].forEach(t => { const el = $("#t-" + t); if (el) el.hidden = t !== b.dataset.t; });
+  if (b.dataset.t === "coord") gcModoUI();
+  render(true);
+});
+
+/* arranque: origem no rodapé do painel e reaplicação da lista salva */
+{ const [la, lo] = gcGeoDeKm(0, 0); $("#gcOrigem").textContent = `UTM 22S E ${fmt(gcOrigem()[0], 0)}, N ${fmt(gcOrigem()[1], 0)} · lat ${fmt(la, 5)}°, lon ${fmt(lo, 5)}°`; }
+gcCarregar();
+if (GC.lista.length){ reiniciar(); avancar(3.5 * 3600); $("#play").textContent = "Continuar"; render(true); } else gcTabela();
+gcModoUI();
+</script>

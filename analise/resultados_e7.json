@@ -1,0 +1,609 @@
+{
+ "rep": 30,
+ "E7": {
+  "silencio": [
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 4
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 4.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 9.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 1,
+    "min": 19
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 694.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 671.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 691.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 10
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 655.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 11
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 8.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 673.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 654.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 649
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 6
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 674.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 705
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 650.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 11
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 0
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 0
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 682.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 5.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 656.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 669.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 659.5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 3
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 9
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 5
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 10
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": null
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 639.5
+   }
+  ],
+  "downlink": [
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 35.083333333333336
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 212.23333333333332
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 30.883333333333333
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 213.13333333333333
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 33.03333333333333
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 233.16666666666666
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 56.7
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 2.3333333333333335
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 54.4
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 600.3666666666667
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 9.016666666666667
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 1.45
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 11.116666666666667
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 0.2833333333333333
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 22.35
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 116.93333333333334
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 21.133333333333333
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 165.3
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 60.38333333333333
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 215.66666666666666
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 11.75
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 0.2833333333333333
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 32.516666666666666
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 308.3833333333333
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 18.483333333333334
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 292.1666666666667
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 25.483333333333334
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 0.8
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 129.8
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 69.71666666666667
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 15.45
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 55.53333333333333
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 6.416666666666667
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 96.83333333333333
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 46.666666666666664
+   },
+   {
+    "fase": "evento",
+    "A": 2,
+    "min": 0.11666666666666667
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 20.6
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 295.43333333333334
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 32.583333333333336
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 305.35
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 29.116666666666667
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 279.56666666666666
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 62.85
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 5.166666666666667
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 9.15
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 1.1666666666666667
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 14.783333333333333
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 1.0166666666666666
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 28.966666666666665
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 1.6166666666666667
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 14.883333333333333
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 203
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 34.43333333333333
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 220.6
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 20.85
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 198.4
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 43.56666666666667
+   },
+   {
+    "fase": "evento",
+    "A": 3,
+    "min": 1.7166666666666666
+   },
+   {
+    "fase": "regime",
+    "A": 0,
+    "min": 7.25
+   },
+   {
+    "fase": "evento",
+    "A": 0,
+    "min": 276.2
+   }
+  ]
+ }
+}

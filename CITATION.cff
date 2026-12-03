@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "Se usar este material, cite-o como abaixo."
+title: "Rede de alerta de cheias LoRaWAN de Joinville: simulador de eventos discretos e análises"
+version: 1.0.0
+date-released: 2026-12-03
+license: MIT
+repository-code: "https://github.com/lidomarb/rede-alerta-joinville"
+authors:
+  - family-names: Becker
+    given-names: "Lidomar"
+    affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC; Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+  - family-names: Aviz
+    given-names: "Felipe O."
+    affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+  - family-names: Domingues
+    given-names: "Brenno H. R."
+    affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+  - family-names: Machado
+    given-names: "Marco S. M."
+    affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+  - family-names: Souza
+    name-particle: de
+    given-names: "Diego"
+    affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+  - family-names: Negri
+    given-names: "Doglas"
+    affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+  - family-names: Trabasso
+    given-names: "Luiz Gonzaga"
+    affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+  - family-names: Bertol
+    given-names: "Douglas W."
+    affiliation: "Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+# doi: 10.5281/zenodo.XXXXXXX   # preencher após o primeiro release no Zenodo
+keywords:
+  - LoRaWAN
+  - flood early warning
+  - edge computing
+  - discrete-event simulation
+  - Joinville

@@ -1,0 +1,102 @@
+{
+ "fase1": {
+  "sitios": [
+   "Itaum",
+   "Rod. do Arroz",
+   "CEMADEN Costa e Silva",
+   "Joinville Iate Clube",
+   "Arataca",
+   "Cubatão"
+  ],
+  "cobertas": 13,
+  "fora": [
+   "Jardim Paraíso",
+   "Cubatão-1",
+   "Cubatão-2",
+   "Cubatão-3",
+   "Cubatão-4",
+   "Cubatão-5",
+   "Piraí-1",
+   "Vertente Leste-2",
+   "Vertente Leste-3",
+   "Vertente Sul-1",
+   "Vertente Sul-2",
+   "CEASA"
+  ]
+ },
+ "curvas": {
+  "Central 20 m, borda 8 m": [
+   2,
+   4,
+   6,
+   8,
+   10,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "Central 20 m, borda 15 m": [
+   2,
+   6,
+   9,
+   11,
+   13,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20
+  ],
+  "Central no Morro do Boa Vista (100 m), borda 8 m": [
+   17,
+   19,
+   19,
+   20,
+   21,
+   21,
+   21,
+   21,
+   21,
+   21,
+   21
+  ],
+  "Central no Morro do Boa Vista (100 m), borda 15 m": [
+   17,
+   19,
+   19,
+   20,
+   20,
+   21,
+   21,
+   21,
+   21,
+   21,
+   21
+  ]
+ },
+ "fora_por_bacia": {
+  "CU": 6,
+  "PI": 2,
+  "CA": 0,
+  "VL": 2,
+  "VS": 2
+ },
+ "dist_fora_km": {
+  "Jardim Paraíso": 7.5,
+  "Cubatão-1": 10.7,
+  "Cubatão-2": 10.1,
+  "Cubatão-3": 7.4,
+  "Cubatão-4": 5.7,
+  "Cubatão-5": 3.2,
+  "Piraí-1": 5.9,
+  "Vertente Leste-2": 3.4,
+  "Vertente Leste-3": 7.5,
+  "Vertente Sul-1": 4.2,
+  "Vertente Sul-2": 7.5,
+  "CEASA": 5.2
+ }
+}
