@@ -9,28 +9,36 @@ authors:
   - family-names: Becker
     given-names: "Lidomar"
     affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC; Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+    orcid: "https://orcid.org/0009-0009-3657-0113"
   - family-names: Aviz
     given-names: "Felipe O."
     affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    orcid: "https://orcid.org/0009-0002-3658-8320"
   - family-names: Domingues
     given-names: "Brenno H. R."
     affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    orcid: "https://orcid.org/0009-0003-1533-7888"
   - family-names: Machado
     given-names: "Marco S. M."
     affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    orcid: "https://orcid.org/0009-0004-7466-8369"
   - family-names: Souza
     name-particle: de
     given-names: "Diego"
     affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    orcid: "https://orcid.org/0009-0003-9355-1716"
   - family-names: Negri
     given-names: "Doglas"
     affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    orcid: "https://orcid.org/0000-0002-6479-5717"
   - family-names: Trabasso
     given-names: "Luiz Gonzaga"
     affiliation: "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+    orcid: "https://orcid.org/0000-0003-3858-3670"
   - family-names: Bertol
     given-names: "Douglas W."
     affiliation: "Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+    orcid: "https://orcid.org/0000-0002-6980-7422"
 doi: 10.5281/zenodo.24794344
 keywords:
   - LoRaWAN
