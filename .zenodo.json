@@ -5,35 +5,43 @@
   "creators": [
     {
       "name": "Becker, Lidomar",
-      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC; Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC; Universidade do Estado de Santa Catarina (UDESC), Joinville, SC",
+      "orcid": "0009-0009-3657-0113"
     },
     {
       "name": "Aviz, Felipe O.",
-      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC",
+      "orcid": "0009-0002-3658-8320"
     },
     {
       "name": "Domingues, Brenno H. R.",
-      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC",
+      "orcid": "0009-0003-1533-7888"
     },
     {
       "name": "Machado, Marco S. M.",
-      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC",
+      "orcid": "0009-0004-7466-8369"
     },
     {
       "name": "de Souza, Diego",
-      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC",
+      "orcid": "0009-0003-9355-1716"
     },
     {
       "name": "Negri, Doglas",
-      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC",
+      "orcid": "0000-0002-6479-5717"
     },
     {
       "name": "Trabasso, Luiz Gonzaga",
-      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC"
+      "affiliation": "Instituto SENAI de Inovação em Sistemas de Manufatura e Processamento a Laser, Joinville, SC",
+      "orcid": "0000-0003-3858-3670"
     },
     {
       "name": "Bertol, Douglas W.",
-      "affiliation": "Universidade do Estado de Santa Catarina (UDESC), Joinville, SC"
+      "affiliation": "Universidade do Estado de Santa Catarina (UDESC), Joinville, SC",
+      "orcid": "0000-0002-6980-7422"
     }
   ],
   "license": "MIT",
